@@ -41,7 +41,7 @@ Both run together on every piece. See:
 Three workflows, picked by user intent:
 
 - **Workflow 0** — Template-Driven Interactive Authoring (DEFAULT for new posts). Discover
-  templates in `/Users/sayan/Projects/technology-blog/blogs/templates/`, lock structure, write
+  templates in `/Users/sayan/Projects/technology-blog/blogs/templates/`, refer the structure and build on it, write
   one section per turn with user approval between sections.
 - **Workflow 1** — Writing from scratch when no template applies.
 - **Workflow 2** — Humanizing existing AI/robotic content.
@@ -99,6 +99,24 @@ Top fix: [single highest-impact action, 1 sentence]
 
 No "Quick Verdict," no "Top 3 Strengths," no "Priority Actions." One sentence per dimension,
 one Top fix line. That's it.
+
+---
+
+## Document Output (mandatory for all modes)
+
+After completing the generation process, **always** save the full output to a markdown.
+
+- **Path:** `/Users/sayan/Projects/technology-blog/blogs/articles/`
+- **Filename convention:** derive a 3–5 word slug from the research topic (lowercase, hyphen-separated), append the current date (`YYYY-MM-DD`).
+
+Examples:
+- `saas-invoice-automation-2026-05-02.md`
+- `langgraph-agents-to-sell-2026-05-02.md`
+- `edtech-b2b-india-2026-05-02.md`
+
+- **File content:** the complete  output exactly as presented to the user — the generated content — preceded by a frontmatter block:
+
+After writing the file, tell the user: "Saved to `articles/[filename].md`."
 
 ---
 

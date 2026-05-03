@@ -26,9 +26,9 @@ That rhythm is breaking. Three tools are doing most of the breaking:
 
 The work didn't disappear. It moved. Designers spend less time drawing and more time deciding.
 
-## Main Content
+## The AI Era
 
-### Section One: From Pixel-Pushing to Intent-Shaping
+### From Pixel-Pushing to Intent-Shaping
 
 A designer's old job looked like carpentry. Measure, cut, sand, repeat. You moved rectangles by 2 pixels. You renamed layers. You spent Tuesday afternoon perfecting the spacing on a settings page no one would notice.
 
@@ -38,7 +38,7 @@ Think of it like the shift from a darkroom to a digital camera. Photographers di
 
 The uncomfortable part: taste is harder to teach than tooling.
 
-### Section Two: From Handoff to Handshake
+### From Handoff to Handshake
 
 The old design-to-engineering relationship was a relay race. Designer finishes the mock, drops it in a Jira ticket, jogs off. Engineer picks it up, squints at the spacing, asks "what happens when this text wraps?", and the cycle of clarifying questions begins.
 

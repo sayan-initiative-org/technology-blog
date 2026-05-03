@@ -8,13 +8,13 @@ Write a brief introduction here. Summarise what the article is about and why it 
 
 Provide any context or background knowledge the reader needs before diving into the main content.
 
-## Main Content
+## <Content_Header>
 
-### Section One
+### <Section_Title>
 
 Write your first main section here. Use subheadings to break up long sections.
 
-### Section Two
+### <Section_Title>
 
 Continue your article here. Add as many sections as your topic requires.
 
