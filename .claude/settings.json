@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(npm test *)",
+      "Bash(npx shadcn*)",
+      "Bash(npx tsc*)",
+      "Bash(npx vitest*)",
+      "Bash(npx openapi-typescript*)",
+      "Bash(pip install *)",
+      "Bash(pip show *)",
+      "Bash(pytest*)",
+      "Bash(ruff*)",
+      "Bash(mypy*)",
+      "Bash(uvicorn*)",
+      "Bash(python -m *)",
+      "Bash(git status)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+      "Bash(ls*)",
+      "Bash(pwd)",
+      "Bash(cat package.json)",
+      "Bash(cat pyproject.toml)",
+      "WebFetch(domain:openrouter.ai)",
+      "WebFetch(domain:ui.shadcn.com)",
+      "WebFetch(domain:fastapi.tiangolo.com)",
+      "WebFetch(domain:docs.pydantic.dev)",
+      "WebFetch(domain:tanstack.com)"
+    ]
+  }
+}

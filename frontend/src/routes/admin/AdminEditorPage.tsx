@@ -1,0 +1,249 @@
+import { useEffect, useRef, useState, useCallback } from 'react'
+import { useParams } from 'react-router-dom'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  adminGetArticle,
+  adminSaveArticle,
+  adminPublishArticle,
+  adminUnpublishArticle,
+  ApiError,
+} from '@/lib/api'
+import { queryKeys } from '@/lib/queryKeys'
+import { RichEditor } from '@/components/admin/RichEditor'
+import { ArticleMetadataForm } from '@/components/admin/ArticleMetadataForm'
+import { cn } from '@/lib/utils'
+import type { ArticleMetadataFormValues } from '@/schemas/article'
+
+const AUTO_SAVE_INTERVAL_MS = 30_000
+
+export function AdminEditorPage() {
+  const { id = '' } = useParams<{ id: string }>()
+  const queryClient = useQueryClient()
+
+  const [bodyJson, setBodyJson] = useState<unknown>(null)
+  const [toast, setToast] = useState<string | null>(null)
+  const [staleWarning, setStaleWarning] = useState(false)
+  const lastSavedUpdatedAt = useRef<string | null>(null)
+
+  const { data: article, isLoading, error } = useQuery({
+    queryKey: queryKeys.articleById(id),
+    queryFn: () => adminGetArticle(id),
+    enabled: id !== '',
+  })
+
+  useEffect(() => {
+    if (article) {
+      document.title = `Edit: ${article.title} — Admin`
+      if (bodyJson === null) {
+        setBodyJson(article.body_json)
+      }
+      lastSavedUpdatedAt.current = article.updated_at
+    }
+  }, [article, bodyJson])
+
+  const saveMutation = useMutation({
+    mutationFn: (data: Parameters<typeof adminSaveArticle>[1]) => adminSaveArticle(id, data),
+    onSuccess: (updated) => {
+      lastSavedUpdatedAt.current = updated.updated_at
+      void queryClient.invalidateQueries({ queryKey: queryKeys.articleById(id) })
+      showToast('Auto-saved')
+    },
+    onError: (err) => {
+      console.error('[AdminEditorPage] save error:', err)
+      showToast(err instanceof ApiError ? err.message : 'Save failed.')
+    },
+  })
+
+  const publishMutation = useMutation({
+    mutationFn: () => adminPublishArticle(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.articleById(id) })
+      showToast('Published')
+    },
+    onError: (err) => {
+      console.error('[AdminEditorPage] publish error:', err)
+    },
+  })
+
+  const unpublishMutation = useMutation({
+    mutationFn: () => adminUnpublishArticle(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.articleById(id) })
+      showToast('Unpublished')
+    },
+    onError: (err) => {
+      console.error('[AdminEditorPage] unpublish error:', err)
+    },
+  })
+
+  function showToast(msg: string) {
+    setToast(msg)
+    setTimeout(() => setToast(null), 3000)
+  }
+
+  const doAutoSave = useCallback(() => {
+    if (!article || !bodyJson) return
+    if (article.updated_at !== lastSavedUpdatedAt.current && lastSavedUpdatedAt.current !== null) {
+      setStaleWarning(true)
+      return
+    }
+    saveMutation.mutate({
+      title: article.title,
+      summary: article.summary,
+      body_json: bodyJson,
+      tags: article.tags,
+      related_ids: article.related_ids,
+      updated_at: lastSavedUpdatedAt.current ?? undefined,
+    })
+  }, [article, bodyJson, saveMutation])
+
+  useEffect(() => {
+    const timer = setInterval(doAutoSave, AUTO_SAVE_INTERVAL_MS)
+    return () => clearInterval(timer)
+  }, [doAutoSave])
+
+  function handleMetadataSave(values: ArticleMetadataFormValues) {
+    if (!article) return
+    saveMutation.mutate({
+      title: values.title,
+      summary: values.summary,
+      body_json: bodyJson ?? article.body_json,
+      tags: values.tags,
+      related_ids: values.related_ids,
+      quarter_theme_title: values.quarter_theme_title,
+    })
+  }
+
+  function handlePublish() {
+    if (!article?.title || !article.summary) {
+      showToast('Title and summary are required before publishing.')
+      return
+    }
+    publishMutation.mutate()
+  }
+
+  const publishError =
+    publishMutation.error instanceof ApiError ? publishMutation.error : null
+
+  if (isLoading) {
+    return (
+      <main className="p-8">
+        <div className="space-y-4">
+          <div className="h-10 w-64 animate-pulse rounded bg-muted" />
+          <div className="h-96 animate-pulse rounded-lg bg-muted" />
+        </div>
+      </main>
+    )
+  }
+
+  if (error) {
+    const message = error instanceof ApiError ? error.message : 'Failed to load article.'
+    console.error('[AdminEditorPage] load error:', error)
+    return (
+      <main className="p-8">
+        <p role="alert" className="text-destructive">{message}</p>
+      </main>
+    )
+  }
+
+  if (!article) return null
+
+  return (
+    <main className="p-8">
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className="fixed top-4 right-4 z-50 pointer-events-none"
+      >
+        {toast && (
+          <div className="rounded-md border bg-card px-4 py-2 text-sm shadow-md text-foreground">
+            {toast}
+          </div>
+        )}
+      </div>
+
+      {staleWarning && (
+        <div role="alert" className="mb-4 rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          Content was updated elsewhere — refresh to get the latest version before saving.
+        </div>
+      )}
+
+      <div className="flex items-center justify-between mb-6 sticky top-0 z-30 bg-background py-3 border-b">
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-bold text-foreground truncate max-w-xs">{article.title || 'Untitled'}</h1>
+          <span className={cn(
+            'rounded-full px-2.5 py-0.5 text-xs font-medium',
+            article.status === 'published'
+              ? 'bg-green-100 text-green-800'
+              : 'bg-yellow-100 text-yellow-800',
+          )}>
+            {article.status}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={saveMutation.isPending}
+            onClick={() => handleMetadataSave({
+              title: article.title,
+              summary: article.summary ?? '',
+              tags: article.tags,
+              related_ids: article.related_ids,
+              quarter_theme_title: article.quarter?.theme_title ?? undefined,
+            })}
+            className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          >
+            Save Draft
+          </button>
+          {article.status === 'published' ? (
+            <button
+              type="button"
+              disabled={unpublishMutation.isPending}
+              onClick={() => unpublishMutation.mutate()}
+              className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            >
+              Unpublish
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={publishMutation.isPending}
+              onClick={handlePublish}
+              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            >
+              Publish
+            </button>
+          )}
+        </div>
+      </div>
+
+      {publishError && (
+        <p role="alert" className="mb-4 text-sm text-destructive">{publishError.message}</p>
+      )}
+
+      <div className="flex flex-col lg:flex-row gap-8">
+        <div className="flex-1 min-w-0">
+          <RichEditor value={bodyJson ?? article.body_json} onChange={setBodyJson} />
+        </div>
+
+        <aside className="w-full lg:w-80 shrink-0">
+          <div className="rounded-lg border bg-card p-5">
+            <h2 className="text-base font-semibold text-card-foreground mb-4">Metadata</h2>
+            <ArticleMetadataForm
+              articleId={id}
+              defaultValues={{
+                title: article.title,
+                summary: article.summary ?? '',
+                tags: article.tags,
+                related_ids: article.related_ids,
+                quarter_theme_title: article.quarter?.theme_title ?? undefined,
+              }}
+              onSubmit={handleMetadataSave}
+              isPending={saveMutation.isPending}
+            />
+          </div>
+        </aside>
+      </div>
+    </main>
+  )
+}

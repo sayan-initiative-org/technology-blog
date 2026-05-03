@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from pathlib import Path
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.extraction import ExtractionService
+from app.core.storage import delete_upload, save_upload
+from app.dao import article_dao
+from app.models.article import Article
+from app.services.exceptions import ExtractionFailed, InvalidFile
+
+_MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB
+_ALLOWED_EXTENSIONS = {".pdf", ".docx", ".md"}
+
+# Magic bytes
+_PDF_MAGIC = b"%PDF"
+_DOCX_MAGIC = b"PK\x03\x04"  # ZIP/DOCX
+
+
+def _slugify(text: str) -> str:
+    """Convert a string to a URL-safe slug."""
+    text = unicodedata.normalize("NFKD", text)
+    text = text.encode("ascii", "ignore").decode("ascii")
+    text = text.lower()
+    text = re.sub(r"[^\w\s-]", "", text)
+    text = re.sub(r"[\s_-]+", "-", text)
+    text = text.strip("-")
+    return text or "untitled"
+
+
+def _paragraphs_to_tiptap(title: str, paragraphs: list[str]) -> str:
+    content: list[dict] = [
+        {
+            "type": "heading",
+            "attrs": {"level": 1},
+            "content": [{"type": "text", "text": title}],
+        }
+    ]
+    for para in paragraphs:
+        if para.strip():
+            content.append(
+                {
+                    "type": "paragraph",
+                    "content": [{"type": "text", "text": para}],
+                }
+            )
+    return json.dumps({"type": "doc", "content": content})
+
+
+async def _ensure_unique_slug(db: AsyncSession, base_slug: str) -> str:
+    candidate = base_slug
+    counter = 1
+    while True:
+        exists = await article_dao.check_slug_exists(db, candidate)
+        if not exists:
+            return candidate
+        candidate = f"{base_slug}-{counter}"
+        counter += 1
+
+
+async def process_upload(
+    db: AsyncSession,
+    content: bytes,
+    ext: str,
+    original_filename: str,
+    extraction_service: ExtractionService,
+) -> int:
+    """
+    Validates magic bytes, saves file, extracts content, creates a draft Article.
+    Returns the new draft article ID.
+    Raises InvalidFile or ExtractionFailed on error.
+    """
+    # Magic bytes check
+    if ext == ".pdf" and not content.startswith(_PDF_MAGIC):
+        raise InvalidFile(code="invalid_format", message="Invalid file format")
+    if ext == ".docx" and not content.startswith(_DOCX_MAGIC):
+        raise InvalidFile(code="invalid_format", message="Invalid file format")
+    if ext == ".md":
+        # For markdown, validate it's valid UTF-8
+        try:
+            content.decode("utf-8")
+        except UnicodeDecodeError:
+            raise InvalidFile(code="invalid_format", message="Invalid markdown file encoding")
+
+    # Save to uploads directory with UUID filename
+    saved_path = await save_upload(content, ext)
+
+    # Extract content via ExtractionService
+    try:
+        extracted = await extraction_service.extract(saved_path, original_filename)
+    except Exception as exc:
+        # Clean up the saved file on extraction failure
+        await delete_upload(saved_path)
+        raise ExtractionFailed("Could not extract content from file") from exc
+
+    # Derive title: extracted title or fallback to original filename stem
+    title = extracted.title or Path(original_filename).stem
+
+    base_slug = _slugify(title)
+    slug = await _ensure_unique_slug(db, base_slug)
+
+    body_json = _paragraphs_to_tiptap(title, extracted.body_paragraphs)
+
+    article = Article(
+        slug=slug,
+        title=title,
+        summary=None,
+        body_json=body_json,
+        status="draft",
+        source_filename=original_filename,
+        source_file_path=str(saved_path),
+    )
+    await article_dao.save(db, article)
+
+    return article.id
