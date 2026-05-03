@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { UserMenu } from './UserMenu'
+import { ThemeToggle } from './ThemeToggle'
 
 export function AdminHeader() {
   return (
@@ -14,7 +15,8 @@ export function AdminHeader() {
         <span className="hidden text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:inline">
           Admin
         </span>
-        <div className="ml-auto flex items-center">
+        <div className="ml-auto flex items-center gap-1">
+          <ThemeToggle />
           <UserMenu />
         </div>
       </div>

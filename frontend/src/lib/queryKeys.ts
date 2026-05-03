@@ -8,5 +8,6 @@ export const queryKeys = {
   comments: (articleId: string) => ['comments', articleId] as const,
   adminComments: (status?: string) => ['admin', 'comments', status ?? 'all'] as const,
   adminArticles: (status?: string) => ['admin', 'articles', status ?? 'all'] as const,
+  adminArticlesAll: () => ['admin', 'articles'] as const,
   pendingCount: () => ['admin', 'pending-count'] as const,
 }

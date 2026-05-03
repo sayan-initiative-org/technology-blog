@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Menu, X, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { UserMenu } from './UserMenu'
+import { ThemeToggle } from './ThemeToggle'
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -52,11 +53,13 @@ export function SiteHeader() {
           </div>
         </form>
 
-        <div className="hidden md:flex items-center">
+        <div className="hidden md:flex items-center gap-1">
+          <ThemeToggle />
           <UserMenu />
         </div>
 
         <div className="flex items-center gap-1 md:hidden">
+          <ThemeToggle />
           <UserMenu />
           <button
             type="button"

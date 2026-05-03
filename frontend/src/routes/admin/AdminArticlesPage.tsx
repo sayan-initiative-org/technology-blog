@@ -32,23 +32,23 @@ export function AdminArticlesPage() {
   const createMutation = useMutation({
     mutationFn: adminCreateArticle,
     onSuccess: (article) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.adminArticles() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminArticlesAll() })
       void navigate(`/admin/articles/${article.id}/edit`)
     },
   })
 
   const deleteMutation = useMutation({
     mutationFn: (articleId: string) => adminDeleteArticle(articleId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.adminArticles() })
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminArticlesAll() })
       setDeleteConfirm(null)
     },
   })
 
   const restoreMutation = useMutation({
     mutationFn: (articleId: string) => adminRestoreArticle(articleId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.adminArticles() })
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminArticlesAll() })
       setRestoreConfirm(null)
     },
   })
@@ -56,7 +56,7 @@ export function AdminArticlesPage() {
   const hardDeleteMutation = useMutation({
     mutationFn: (articleId: string) => adminHardDeleteArticle(articleId),
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.adminArticles() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminArticlesAll() })
       setHardDeleteConfirm(null)
     },
   })
