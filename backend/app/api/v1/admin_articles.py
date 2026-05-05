@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_db, get_search_client
-from app.core.search import MeilisearchClient
+from app.api.deps import get_db
 from app.dependencies import require_admin
 from app.dao import article_dao
 from app.schemas.article import ArticleAdminResponse, ArticleCardSchema, ArticleUpdateSchema
 from app.services import article_service
-from app.services.article_service import _remove_from_meilisearch, _sync_to_meilisearch
 from app.services.exceptions import ArticleNotFound, ConflictError, ValidationError
 from app.services.mappers import to_admin_response, to_card
 
@@ -131,16 +129,13 @@ async def admin_update_article_put(
     description=(
         "Sets the article to published status and records published_at. "
         "Validates that title and summary are present. "
-        "Auto-assigns a quarter based on published_at if not already set. "
-        "Fires a background task to sync the article to Meilisearch."
+        "Auto-assigns a quarter based on published_at if not already set."
     ),
     dependencies=[Depends(require_admin)],
 )
 async def admin_publish_article(
     article_id: str,
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
-    search_client: MeilisearchClient = Depends(get_search_client),
 ) -> ArticleAdminResponse:
     try:
         article = await article_service.admin_publish(db, article_id)
@@ -158,9 +153,6 @@ async def admin_publish_article(
             },
         )
 
-    # Background task: sync to Meilisearch (non-blocking)
-    background_tasks.add_task(_sync_to_meilisearch, search_client, article)
-
     return to_admin_response(article)
 
 
@@ -168,17 +160,12 @@ async def admin_publish_article(
     "/articles/{article_id}/unpublish",
     response_model=ArticleAdminResponse,
     summary="Unpublish an article (admin)",
-    description=(
-        "Reverts the article to draft status and clears published_at. "
-        "Fires a background task to remove the article from the Meilisearch index."
-    ),
+    description="Reverts the article to draft status and clears published_at.",
     dependencies=[Depends(require_admin)],
 )
 async def admin_unpublish_article(
     article_id: str,
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
-    search_client: MeilisearchClient = Depends(get_search_client),
 ) -> ArticleAdminResponse:
     try:
         article = await article_service.admin_unpublish(db, article_id)
@@ -187,9 +174,6 @@ async def admin_unpublish_article(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "not_found", "message": "Article not found"},
         )
-
-    # Background task: remove from Meilisearch (non-blocking)
-    background_tasks.add_task(_remove_from_meilisearch, search_client, article_id)
 
     return to_admin_response(article)
 
@@ -208,9 +192,7 @@ async def admin_unpublish_article(
 )
 async def admin_delete_article(
     article_id: str,
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
-    search_client: MeilisearchClient = Depends(get_search_client),
 ) -> ArticleAdminResponse:
     try:
         article = await article_service.admin_soft_delete(db, article_id)
@@ -219,10 +201,6 @@ async def admin_delete_article(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "not_found", "message": "Article not found"},
         )
-
-    # Background task: remove from Meilisearch if it was published (non-blocking)
-    if article.status == "published":
-        background_tasks.add_task(_remove_from_meilisearch, search_client, article_id)
 
     return to_admin_response(article)
 
@@ -233,16 +211,13 @@ async def admin_delete_article(
     summary="Permanently delete a soft-deleted article (admin)",
     description=(
         "Hard-deletes an article from the database. The article must already be "
-        "soft-deleted (deleted_at IS NOT NULL); otherwise returns 422. "
-        "Also removes the article from the Meilisearch index."
+        "soft-deleted (deleted_at IS NOT NULL); otherwise returns 422."
     ),
     dependencies=[Depends(require_admin)],
 )
 async def admin_hard_delete_article(
     article_id: str,
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
-    search_client: MeilisearchClient = Depends(get_search_client),
 ) -> None:
     try:
         await article_service.admin_hard_delete(db, article_id)
@@ -256,8 +231,6 @@ async def admin_hard_delete_article(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={"code": "validation_error", "message": str(e)},
         )
-
-    background_tasks.add_task(_remove_from_meilisearch, search_client, article_id)
 
 
 @router.post(

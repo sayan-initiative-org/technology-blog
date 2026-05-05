@@ -12,6 +12,7 @@ class ExtractedDocument:
     title: str | None  # first h1/heading or None
     body_text: str  # plain text of full body
     body_paragraphs: list[str] = field(default_factory=list)  # ordered paragraph strings
+    raw_markdown: str | None = None  # preserved only for .md uploads
 
 
 class ExtractionService(ABC):
@@ -88,34 +89,25 @@ class LocalExtractionService(ExtractionService):
         with open(path, "r", encoding="utf-8") as f:
             content = f.read()
 
-        lines = content.splitlines()
+        # Strip YAML frontmatter (--- ... ---) if present
+        body = content
+        if content.startswith("---"):
+            end = content.find("\n---", 3)
+            if end != -1:
+                body = content[end + 4:].lstrip("\n")
+
+        # Extract first H1 as title
         title: str | None = None
-        paragraphs: list[str] = []
-        current_paragraph: list[str] = []
-
-        for line in lines:
+        for line in body.splitlines():
             stripped = line.strip()
-
-            # Extract first H1 as title
-            if title is None and stripped.startswith("# "):
+            if stripped.startswith("# "):
                 title = stripped[2:].strip()
-                continue
+                break
 
-            # Skip heading lines from body
-            if stripped.startswith("#"):
-                continue
-
-            # Collect non-empty lines into paragraphs
-            if stripped:
-                current_paragraph.append(stripped)
-            elif current_paragraph:
-                # Empty line: flush current paragraph
-                paragraphs.append(" ".join(current_paragraph))
-                current_paragraph = []
-
-        # Flush any remaining paragraph
-        if current_paragraph:
-            paragraphs.append(" ".join(current_paragraph))
-
-        body_text = "\n".join(paragraphs)
-        return ExtractedDocument(title=title, body_text=body_text, body_paragraphs=paragraphs)
+        body_text = body.strip()
+        return ExtractedDocument(
+            title=title,
+            body_text=body_text,
+            body_paragraphs=[],
+            raw_markdown=body,
+        )

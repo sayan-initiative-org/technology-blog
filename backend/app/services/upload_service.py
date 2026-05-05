@@ -4,7 +4,7 @@ import json
 import re
 import unicodedata
 from pathlib import Path
-
+import mistune
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.extraction import ExtractionService
@@ -34,20 +34,93 @@ def _slugify(text: str) -> str:
 
 def _paragraphs_to_tiptap(title: str, paragraphs: list[str]) -> str:
     content: list[dict] = [
-        {
-            "type": "heading",
-            "attrs": {"level": 1},
-            "content": [{"type": "text", "text": title}],
-        }
+        {"type": "heading", "attrs": {"level": 1}, "content": [{"type": "text", "text": title}]}
     ]
     for para in paragraphs:
         if para.strip():
-            content.append(
-                {
-                    "type": "paragraph",
-                    "content": [{"type": "text", "text": para}],
-                }
-            )
+            content.append({"type": "paragraph", "content": [{"type": "text", "text": para}]})
+    return json.dumps({"type": "doc", "content": content})
+
+
+def _inline_tokens_to_tiptap(tokens: list[dict]) -> list[dict]:
+    nodes: list[dict] = []
+    for token in tokens:
+        typ = token.get("type")
+        if typ in ("text", "raw_html"):
+            nodes.append({"type": "text", "text": token.get("raw", "")})
+        elif typ == "softline":
+            nodes.append({"type": "text", "text": " "})
+        elif typ == "codespan":
+            nodes.append({"type": "text", "marks": [{"type": "code"}], "text": token.get("raw", "")})
+        elif typ in ("strong", "emphasis"):
+            mark = "bold" if typ == "strong" else "italic"
+            children = _inline_tokens_to_tiptap(token.get("children", []))
+            for child in children:
+                child.setdefault("marks", []).append({"type": mark})
+            nodes.extend(children)
+        elif typ == "link":
+            href = token.get("attrs", {}).get("url", "")
+            children = _inline_tokens_to_tiptap(token.get("children", []))
+            for child in children:
+                child.setdefault("marks", []).append({"type": "link", "attrs": {"href": href}})
+            nodes.extend(children)
+        else:
+            raw = token.get("raw", "")
+            if raw:
+                nodes.append({"type": "text", "text": raw})
+    return nodes
+
+
+def _block_tokens_to_tiptap(tokens: list[dict]) -> list[dict]:
+    nodes: list[dict] = []
+    for token in tokens:
+        typ = token.get("type")
+        if typ == "heading":
+            level = token.get("attrs", {}).get("level", 2)
+            children = _inline_tokens_to_tiptap(token.get("children", []))
+            if children:
+                nodes.append({"type": "heading", "attrs": {"level": level}, "content": children})
+        elif typ in ("paragraph", "block_text"):
+            children = _inline_tokens_to_tiptap(token.get("children", []))
+            if children:
+                nodes.append({"type": "paragraph", "content": children})
+        elif typ == "list":
+            is_ordered = token.get("attrs", {}).get("ordered", False)
+            list_type = "orderedList" if is_ordered else "bulletList"
+            items: list[dict] = []
+            for item in token.get("children", []):
+                # list_item children are block-level (block_text, paragraph, nested list)
+                item_content = _block_tokens_to_tiptap(item.get("children", []))
+                if item_content:
+                    items.append({"type": "listItem", "content": item_content})
+            if items:
+                nodes.append({"type": list_type, "content": items})
+        elif typ == "block_code":
+            nodes.append({
+                "type": "codeBlock",
+                "attrs": {"language": token.get("attrs", {}).get("info") or None},
+                "content": [{"type": "text", "text": token.get("raw", "")}],
+            })
+        elif typ == "block_quote":
+            inner = _block_tokens_to_tiptap(token.get("children", []))
+            if inner:
+                nodes.append({"type": "blockquote", "content": inner})
+        elif typ in ("blank_line", "thematic_break"):
+            pass
+        else:
+            raw = token.get("raw", "").strip()
+            if raw:
+                nodes.append({"type": "paragraph", "content": [{"type": "text", "text": raw}]})
+    return nodes
+
+
+def _markdown_to_tiptap(markdown_text: str) -> str:
+    """Parse markdown into a TipTap-compatible doc JSON string."""
+    md = mistune.create_markdown(renderer=None)  # returns token AST
+    tokens = md(markdown_text)
+    content = _block_tokens_to_tiptap(tokens or [])
+    if not content:
+        content = [{"type": "paragraph"}]
     return json.dumps({"type": "doc", "content": content})
 
 
@@ -103,7 +176,10 @@ async def process_upload(
     base_slug = _slugify(title)
     slug = await _ensure_unique_slug(db, base_slug)
 
-    body_json = _paragraphs_to_tiptap(title, extracted.body_paragraphs)
+    if extracted.raw_markdown is not None:
+        body_json = _markdown_to_tiptap(extracted.raw_markdown)
+    else:
+        body_json = _paragraphs_to_tiptap(title, extracted.body_paragraphs)
 
     article = Article(
         slug=slug,

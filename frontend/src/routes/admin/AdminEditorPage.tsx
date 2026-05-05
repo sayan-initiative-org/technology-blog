@@ -24,6 +24,7 @@ export function AdminEditorPage() {
   const [toast, setToast] = useState<string | null>(null)
   const [staleWarning, setStaleWarning] = useState(false)
   const lastSavedUpdatedAt = useRef<string | null>(null)
+  const getMetadataValues = useRef<(() => ArticleMetadataFormValues) | null>(null)
 
   const { data: article, isLoading, error } = useQuery({
     queryKey: queryKeys.articleById(id),
@@ -55,13 +56,29 @@ export function AdminEditorPage() {
   })
 
   const publishMutation = useMutation({
-    mutationFn: () => adminPublishArticle(id),
-    onSuccess: () => {
+    // Save current form values first, then publish — ensures DB is in sync before the publish check.
+    mutationFn: async () => {
+      const liveValues = getMetadataValues.current?.()
+      if (liveValues && article) {
+        await adminSaveArticle(id, {
+          title: liveValues.title,
+          summary: liveValues.summary,
+          body_json: bodyJson ?? article.body_json,
+          tags: liveValues.tags,
+          related_ids: liveValues.related_ids,
+          quarter_theme_title: liveValues.quarter_theme_title,
+        })
+      }
+      return adminPublishArticle(id)
+    },
+    onSuccess: (updated) => {
+      lastSavedUpdatedAt.current = updated.updated_at
       void queryClient.invalidateQueries({ queryKey: queryKeys.articleById(id) })
       showToast('Published')
     },
     onError: (err) => {
       console.error('[AdminEditorPage] publish error:', err)
+      showToast(err instanceof ApiError ? err.message : 'Publish failed.')
     },
   })
 
@@ -102,6 +119,10 @@ export function AdminEditorPage() {
     return () => clearInterval(timer)
   }, [doAutoSave])
 
+  const handleFormReady = useCallback((fn: () => ArticleMetadataFormValues) => {
+    getMetadataValues.current = fn
+  }, [])
+
   function handleMetadataSave(values: ArticleMetadataFormValues) {
     if (!article) return
     saveMutation.mutate({
@@ -115,7 +136,10 @@ export function AdminEditorPage() {
   }
 
   function handlePublish() {
-    if (!article?.title || !article.summary) {
+    const liveValues = getMetadataValues.current?.()
+    const title = liveValues?.title ?? article?.title
+    const summary = liveValues?.summary ?? article?.summary
+    if (!title?.trim() || !summary?.trim()) {
       showToast('Title and summary are required before publishing.')
       return
     }
@@ -184,13 +208,16 @@ export function AdminEditorPage() {
           <button
             type="button"
             disabled={saveMutation.isPending}
-            onClick={() => handleMetadataSave({
-              title: article.title,
-              summary: article.summary ?? '',
-              tags: article.tags,
-              related_ids: article.related_ids,
-              quarter_theme_title: article.quarter?.theme_title ?? undefined,
-            })}
+            onClick={() => {
+              const liveValues = getMetadataValues.current?.()
+              handleMetadataSave(liveValues ?? {
+                title: article.title,
+                summary: article.summary ?? '',
+                tags: article.tags,
+                related_ids: article.related_ids,
+                quarter_theme_title: article.quarter?.theme_title ?? undefined,
+              })
+            }}
             className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
             Save Draft
@@ -207,11 +234,11 @@ export function AdminEditorPage() {
           ) : (
             <button
               type="button"
-              disabled={publishMutation.isPending}
+              disabled={publishMutation.isPending || saveMutation.isPending}
               onClick={handlePublish}
               className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             >
-              Publish
+              {publishMutation.isPending ? 'Publishing...' : 'Publish'}
             </button>
           )}
         </div>
@@ -240,6 +267,7 @@ export function AdminEditorPage() {
               }}
               onSubmit={handleMetadataSave}
               isPending={saveMutation.isPending}
+              onFormReady={handleFormReady}
             />
           </div>
         </aside>

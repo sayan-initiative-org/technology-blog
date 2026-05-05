@@ -8,7 +8,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.search import ArticleIndexDoc, MeilisearchClient
 from app.dao import article_dao
 from app.models.article import Article, Quarter
 from app.schemas.article import (
@@ -139,10 +138,10 @@ async def admin_update(
         article.quarter_id = quarter.id
 
     await db.flush()
-    await db.refresh(article)
-    await db.refresh(article, ["quarter"])
 
-    return article
+    refreshed = await article_dao.get_by_id(db, article_id)
+    assert refreshed is not None
+    return refreshed
 
 
 async def admin_publish(db: AsyncSession, article_id: str) -> Article:
@@ -164,9 +163,10 @@ async def admin_publish(db: AsyncSession, article_id: str) -> Article:
         article.quarter_id = quarter.id
 
     await db.flush()
-    await db.refresh(article, ["quarter"])
 
-    return article
+    refreshed = await article_dao.get_by_id(db, article_id)
+    assert refreshed is not None
+    return refreshed
 
 
 async def admin_create_empty(db: AsyncSession) -> Article:
@@ -182,8 +182,9 @@ async def admin_create_empty(db: AsyncSession) -> Article:
         status="draft",
     )
     await article_dao.save(db, article)
-    await db.refresh(article, ["quarter"])
-    return article
+    refreshed = await article_dao.get_by_id(db, article.id)
+    assert refreshed is not None
+    return refreshed
 
 
 async def admin_unpublish(db: AsyncSession, article_id: str) -> Article:
@@ -194,9 +195,10 @@ async def admin_unpublish(db: AsyncSession, article_id: str) -> Article:
     article.status = "draft"
     article.published_at = None
     await db.flush()
-    await db.refresh(article, ["quarter"])
 
-    return article
+    refreshed = await article_dao.get_by_id(db, article_id)
+    assert refreshed is not None
+    return refreshed
 
 
 async def _get_including_deleted(db: AsyncSession, article_id: str) -> Article | None:
@@ -239,26 +241,3 @@ async def admin_restore(db: AsyncSession, article_id: str) -> Article:
     refreshed = await _get_including_deleted(db, article_id)
     assert refreshed is not None
     return refreshed
-
-
-async def _sync_to_meilisearch(client: MeilisearchClient, article: Article) -> None:
-    """Background task: index article in Meilisearch."""
-    try:
-        doc = ArticleIndexDoc(
-            id=article.id,
-            title=article.title,
-            summary=article.summary,
-            slug=article.slug,
-            published_at=article.published_at.isoformat() if article.published_at else None,
-        )
-        await client.index_article(doc)
-    except Exception:
-        pass  # Best-effort; do not surface Meilisearch errors to caller
-
-
-async def _remove_from_meilisearch(client: MeilisearchClient, article_id: str) -> None:
-    """Background task: remove article from Meilisearch."""
-    try:
-        await client.delete_article(article_id)
-    except Exception:
-        pass

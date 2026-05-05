@@ -25,7 +25,6 @@ from app.api.v1 import (
 )
 from app.core.config import settings
 from app.core.rate_limit import limiter
-from app.core.search import meilisearch_client
 from app.models import (  # noqa: F401 — ensure models are registered
     Article,
     Comment,
@@ -51,12 +50,6 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logger.info("Database migrations applied.")
     except Exception:
         logger.exception("Failed to apply database migrations — starting anyway.")
-
-    # Ensure Meilisearch index exists
-    try:
-        await meilisearch_client.ensure_index()
-    except Exception:
-        logger.warning("Could not connect to Meilisearch on startup; search will be unavailable.")
 
     yield
 

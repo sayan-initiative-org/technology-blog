@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
@@ -13,6 +13,7 @@ interface ArticleMetadataFormProps {
   articleId: string
   onSubmit: (values: ArticleMetadataFormValues) => void
   isPending?: boolean
+  onFormReady?: (getValues: () => ArticleMetadataFormValues) => void
 }
 
 export function ArticleMetadataForm({
@@ -20,6 +21,7 @@ export function ArticleMetadataForm({
   articleId,
   onSubmit,
   isPending = false,
+  onFormReady,
 }: ArticleMetadataFormProps) {
   const {
     register,
@@ -27,6 +29,8 @@ export function ArticleMetadataForm({
     control,
     watch,
     setValue,
+    reset,
+    getValues,
     formState: { errors },
   } = useForm<ArticleMetadataFormValues>({
     resolver: zodResolver(articleMetadataSchema),
@@ -36,7 +40,6 @@ export function ArticleMetadataForm({
       tags: [],
       related_ids: [],
       quarter_theme_title: '',
-      ...defaultValues,
     },
   })
 
@@ -54,13 +57,27 @@ export function ArticleMetadataForm({
 
   const availableArticles = publishedArticles.filter((a) => a.id !== articleId)
 
+  // Only reset once when defaultValues first becomes available (e.g. after fetch).
+  // Re-running on every render would wipe user edits because defaultValues is
+  // an inline object literal with a new reference each render.
+  const initialized = useRef(false)
   useEffect(() => {
-    if (defaultValues) {
-      Object.entries(defaultValues).forEach(([key, val]) => {
-        setValue(key as keyof ArticleMetadataFormValues, val as never)
+    if (defaultValues && !initialized.current) {
+      initialized.current = true
+      reset({
+        title: '',
+        summary: '',
+        tags: [],
+        related_ids: [],
+        quarter_theme_title: '',
+        ...defaultValues,
       })
     }
-  }, [defaultValues, setValue])
+  }, [defaultValues, reset])
+
+  useEffect(() => {
+    onFormReady?.(getValues)
+  }, [onFormReady, getValues])
 
   function addTag(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key !== 'Enter') return

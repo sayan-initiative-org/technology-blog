@@ -7,10 +7,8 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    database_url: str = "sqlite+aiosqlite:///./data/blog.db"
+    database_url: str = "postgresql+asyncpg://localhost/blog"
     uploads_dir: str = "./data/uploads"
-    meilisearch_url: str = "http://localhost:7700"
-    meilisearch_api_key: str | None = None
     admin_token: str  # required — legacy static token, kept as transition shim
     cors_origins: list[str] = ["http://localhost:5173"]
 

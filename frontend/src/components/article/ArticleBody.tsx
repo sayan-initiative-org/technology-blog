@@ -13,7 +13,7 @@ const extensions = [
   Blockquote,
   Link.configure({ openOnClick: false }),
   Image,
-  Heading.configure({ levels: [2, 3] }),
+  Heading.configure({ levels: [1, 2, 3] }),
 ]
 
 interface ArticleBodyProps {
@@ -23,7 +23,17 @@ interface ArticleBodyProps {
 export function ArticleBody({ bodyJson }: ArticleBodyProps) {
   const html = useMemo(() => {
     try {
-      return generateHTML(bodyJson as Parameters<typeof generateHTML>[0], extensions)
+      const doc = typeof bodyJson === 'string' ? JSON.parse(bodyJson) : bodyJson
+      const typedDoc = doc as { type: string; content?: Array<{ type: string; attrs?: { level?: number } }> }
+      // Drop the leading h1 — the page header already renders the title
+      if (
+        Array.isArray(typedDoc.content) &&
+        typedDoc.content[0]?.type === 'heading' &&
+        typedDoc.content[0]?.attrs?.level === 1
+      ) {
+        typedDoc.content = typedDoc.content.slice(1)
+      }
+      return generateHTML(typedDoc as Parameters<typeof generateHTML>[0], extensions)
     } catch {
       return '<p>Article content could not be rendered.</p>'
     }

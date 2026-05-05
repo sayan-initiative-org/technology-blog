@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from sqlalchemy import ForeignKey, String, func
+from sqlalchemy import DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -25,7 +25,7 @@ class Quarter(Base):
     year: Mapped[int]
     quarter_number: Mapped[int]  # 1–4
     theme_title: Mapped[str | None]
-    created_at: Mapped[datetime] = mapped_column(default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
 
     articles: Mapped[list[Article]] = relationship(back_populates="quarter")
 
@@ -48,11 +48,11 @@ class Article(Base):
     quarter_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("quarters.id"), nullable=True
     )
-    published_at: Mapped[datetime | None]
-    deleted_at: Mapped[datetime | None] = mapped_column(nullable=True, default=None)
-    created_at: Mapped[datetime] = mapped_column(default=func.now())
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
-        default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), default=func.now(), onupdate=func.now()
     )
 
     quarter: Mapped[Quarter | None] = relationship(back_populates="articles")

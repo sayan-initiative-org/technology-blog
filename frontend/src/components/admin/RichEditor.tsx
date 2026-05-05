@@ -9,6 +9,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { useEffect, useCallback } from 'react'
 import { cn } from '@/lib/utils'
 import {
+  Heading1,
   Heading2,
   Heading3,
   Bold,
@@ -53,6 +54,14 @@ interface RichEditorProps {
   onChange: (json: unknown) => void
 }
 
+function parseContent(value: unknown): Record<string, unknown> | undefined {
+  if (!value) return undefined
+  if (typeof value === 'string') {
+    try { return JSON.parse(value) as Record<string, unknown> } catch { return undefined }
+  }
+  return value as Record<string, unknown>
+}
+
 export function RichEditor({ value, onChange }: RichEditorProps) {
   const editor = useEditor({
     extensions: [
@@ -61,10 +70,10 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
       Blockquote,
       Link.configure({ openOnClick: false }),
       Image,
-      Heading.configure({ levels: [2, 3] }),
+      Heading.configure({ levels: [1, 2, 3] }),
       Placeholder.configure({ placeholder: 'Start writing your article...' }),
     ],
-    content: value as Record<string, unknown> | undefined,
+    content: parseContent(value),
     onUpdate: ({ editor: ed }) => {
       onChange(ed.getJSON())
     },
@@ -73,9 +82,9 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
   useEffect(() => {
     if (!editor) return
     const current = JSON.stringify(editor.getJSON())
-    const incoming = JSON.stringify(value)
+    const incoming = JSON.stringify(parseContent(value))
     if (current !== incoming) {
-      editor.commands.setContent(value as Record<string, unknown>)
+      editor.commands.setContent(parseContent(value) ?? null)
     }
   }, [editor, value])
 
@@ -105,6 +114,14 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
         aria-label="Text formatting toolbar"
         className="flex flex-wrap gap-0.5 border-b border-border p-2"
       >
+        <ToolbarButton
+          onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
+          active={editor.isActive('heading', { level: 1 })}
+          label="Heading 1"
+        >
+          <Heading1 className="h-4 w-4" aria-hidden="true" />
+        </ToolbarButton>
+
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           active={editor.isActive('heading', { level: 2 })}
