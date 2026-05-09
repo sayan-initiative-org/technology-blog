@@ -110,10 +110,10 @@ export function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-sm text-muted-foreground text-center">
-          Don't have an account?{' '}
-          <Link to="/signup" className="font-medium text-foreground underline-offset-4 hover:underline">
-            Sign up
+        <p className="mt-3 text-sm text-muted-foreground text-center">
+          Want to write for us?{' '}
+          <Link to="/become-contributor" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Apply as a contributor
           </Link>
         </p>
       </div>

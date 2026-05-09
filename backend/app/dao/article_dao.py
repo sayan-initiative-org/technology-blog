@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from typing import NamedTuple
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.article import Article, Quarter
+from app.models.user import User
 
 
 async def get_published_by_slug(db: AsyncSession, slug: str) -> Article | None:
@@ -156,3 +158,59 @@ async def get_deleted_by_status(db: AsyncSession, status_filter: str | None) -> 
     q = q.order_by(Article.deleted_at.desc())
     result = await db.execute(q)
     return list(result.scalars().all())
+
+
+# ── Contributor-scoped queries ─────────────────────────────────────────────────
+
+async def get_contributor_articles(db: AsyncSession, author_id: str) -> list[Article]:
+    """All non-deleted articles owned by this contributor."""
+    result = await db.execute(
+        select(Article)
+        .where(Article.author_id == author_id, Article.deleted_at.is_(None))
+        .order_by(Article.updated_at.desc())
+    )
+    return list(result.scalars().all())
+
+
+async def get_contributor_article(
+    db: AsyncSession, article_id: str, author_id: str
+) -> Article | None:
+    """Single article scoped to its contributor owner."""
+    result = await db.execute(
+        select(Article).where(
+            Article.id == article_id,
+            Article.author_id == author_id,
+            Article.deleted_at.is_(None),
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def count_active_submissions(db: AsyncSession, author_id: str) -> int:
+    """Count articles in submitted or revisions_requested state for a contributor."""
+    result = await db.execute(
+        select(func.count())
+        .select_from(Article)
+        .where(
+            Article.author_id == author_id,
+            Article.status.in_(["submitted", "revisions_requested"]),
+            Article.deleted_at.is_(None),
+        )
+    )
+    return int(result.scalar_one())
+
+
+class SubmittedArticleRow(NamedTuple):
+    article: Article
+    author_name: str | None
+
+
+async def get_submitted_articles(db: AsyncSession) -> list[SubmittedArticleRow]:
+    """All articles in submitted state with contributor name, for super-admin review queue."""
+    result = await db.execute(
+        select(Article, User.name)
+        .outerjoin(User, Article.author_id == User.id)
+        .where(Article.status == "submitted", Article.deleted_at.is_(None))
+        .order_by(Article.updated_at.asc())
+    )
+    return [SubmittedArticleRow(article=row[0], author_name=row[1]) for row in result.all()]

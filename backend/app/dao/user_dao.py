@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,9 +30,39 @@ async def create(
     name: str,
     password_hash: str,
     role: str,
+    must_change_password: bool = False,
+    temp_password_expires_at: datetime | None = None,
 ) -> User:
-    user = User(email=email, name=name, password_hash=password_hash, role=role)
+    user = User(
+        email=email,
+        name=name,
+        password_hash=password_hash,
+        role=role,
+        must_change_password=must_change_password,
+        temp_password_expires_at=temp_password_expires_at,
+    )
     db.add(user)
     await db.flush()
     await db.refresh(user)
+    return user
+
+
+async def update_role(db: AsyncSession, user: User, role: str) -> User:
+    user.role = role
+    await db.flush()
+    return user
+
+
+async def update_password(
+    db: AsyncSession,
+    user: User,
+    *,
+    password_hash: str,
+    must_change_password: bool = False,
+    temp_password_expires_at: datetime | None = None,
+) -> User:
+    user.password_hash = password_hash
+    user.must_change_password = must_change_password
+    user.temp_password_expires_at = temp_password_expires_at
+    await db.flush()
     return user

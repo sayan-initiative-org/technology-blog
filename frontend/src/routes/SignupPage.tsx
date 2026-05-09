@@ -131,6 +131,13 @@ export function SignupPage() {
             Sign in
           </Link>
         </p>
+
+        <p className="mt-3 text-sm text-muted-foreground text-center">
+          Want to write for us?{' '}
+          <Link to="/become-contributor" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Apply as a contributor
+          </Link>
+        </p>
       </div>
     </main>
   )

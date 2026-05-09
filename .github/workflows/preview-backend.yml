@@ -1,0 +1,80 @@
+name: Preview backend (per-PR)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths:
+      - "backend/**"
+      - ".github/workflows/preview-backend.yml"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: preview-backend-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      PR_APP: thesecoddraft-api-pr-${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Create app if missing
+        run: |
+          flyctl apps list --json | grep -q "\"$PR_APP\"" \
+            || flyctl apps create "$PR_APP" --org personal
+
+      - name: Set preview secrets
+        working-directory: backend
+        run: |
+          flyctl secrets set --app "$PR_APP" --stage \
+            DATABASE_URL='${{ secrets.PREVIEW_DATABASE_URL }}' \
+            JWT_SECRET='${{ secrets.PREVIEW_JWT_SECRET }}' \
+            ADMIN_TOKEN='${{ secrets.PREVIEW_ADMIN_TOKEN }}' \
+            SUPER_ADMIN_EMAIL='${{ secrets.PREVIEW_SUPER_ADMIN_EMAIL }}' \
+            SUPER_ADMIN_PASSWORD='${{ secrets.PREVIEW_SUPER_ADMIN_PASSWORD }}' \
+            CORS_ORIGINS='["https://*.pages.dev","http://localhost:5173"]'
+
+      - name: Deploy preview
+        working-directory: backend
+        run: flyctl deploy --app "$PR_APP" --remote-only --wait-timeout 300
+
+      - name: Comment preview URL on PR
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: preview-backend
+          message: |
+            🛫 Backend preview deployed
+
+            - **App**: `${{ env.PR_APP }}`
+            - **URL**: https://${{ env.PR_APP }}.fly.dev
+            - **Health**: https://${{ env.PR_APP }}.fly.dev/health
+
+            This preview will be destroyed when the PR is closed.
+
+  destroy:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      PR_APP: thesecoddraft-api-pr-${{ github.event.pull_request.number }}
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Destroy preview app
+        run: flyctl apps destroy "$PR_APP" --yes || true
+
+      - name: Update PR comment
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: preview-backend
+          message: |
+            🧹 Backend preview `${{ env.PR_APP }}` was destroyed.

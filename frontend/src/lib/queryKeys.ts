@@ -10,4 +10,12 @@ export const queryKeys = {
   adminArticles: (status?: string) => ['admin', 'articles', status ?? 'all'] as const,
   adminArticlesAll: () => ['admin', 'articles'] as const,
   pendingCount: () => ['admin', 'pending-count'] as const,
+  // Contributor
+  contributorArticles: () => ['contributor', 'articles'] as const,
+  contributorArticle: (id: string) => ['contributor', 'articles', id] as const,
+  // Admin: contributor management
+  adminApplications: () => ['admin', 'applications'] as const,
+  adminSubmissions: () => ['admin', 'submissions'] as const,
+  adminApplicationsCount: () => ['admin', 'applications-count'] as const,
+  adminSubmissionsCount: () => ['admin', 'submissions-count'] as const,
 }

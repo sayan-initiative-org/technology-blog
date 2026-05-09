@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expires_minutes: int = 60 * 24 * 7  # 7 days
 
+    # Contributor onboarding
+    super_admin_email: str = ""  # SUPER_ADMIN_EMAIL env var — singleton editor
+    super_admin_name: str = "Super Admin"
+    super_admin_password: str = ""  # SUPER_ADMIN_PASSWORD — seeded on first boot
+
     model_config = ConfigDict(env_file=".env")
 
 

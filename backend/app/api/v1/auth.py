@@ -4,13 +4,15 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, require_contributor, require_contributor_or_change_password
 from app.models.user import User
 from app.schemas.auth import (
     AuthResponse,
+    ChangePasswordRequest,
     LoginRequest,
     LogoutResponse,
     SignupRequest,
+    UpdatePasswordRequest,
     UserSchema,
 )
 from app.services import auth_service
@@ -20,7 +22,11 @@ router = APIRouter(tags=["auth"])
 
 
 def _to_auth_response(user: User, token: str) -> AuthResponse:
-    return AuthResponse(token=token, user=UserSchema.model_validate(user))
+    return AuthResponse(
+        token=token,
+        user=UserSchema.model_validate(user),
+        must_change_password=user.must_change_password,
+    )
 
 
 @router.post(
@@ -119,6 +125,72 @@ async def me(current: User = Depends(get_current_user)) -> UserSchema:
     },
 )
 async def logout(_current: User = Depends(get_current_user)) -> LogoutResponse:
-    # Stateless JWT — nothing to invalidate server-side. If/when token
-    # revocation is needed, add a denylist check here.
     return LogoutResponse(success=True)
+
+
+@router.post(
+    "/contributor/change-password",
+    response_model=AuthResponse,
+    summary="Contributor first-login password change",
+    description=(
+        "Validates the contributor's current (temporary) token, replaces the "
+        "password with the new one, clears must_change_password, and issues a "
+        "fresh JWT. Allowed even when mcp=True in the current token."
+    ),
+    responses={
+        200: {"description": "Password changed, new token issued"},
+        400: {"description": "New password is the same as current"},
+        401: {"description": "Invalid or missing token"},
+        403: {"description": "Not a contributor account"},
+    },
+)
+async def contributor_change_password(
+    payload: ChangePasswordRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_contributor_or_change_password),
+) -> AuthResponse:
+    try:
+        user, token = await auth_service.change_contributor_password(
+            db, user=current_user, new_password=payload.new_password
+        )
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "same_password", "message": str(exc)},
+        )
+    return _to_auth_response(user, token)
+
+
+@router.post(
+    "/contributor/update-password",
+    response_model=AuthResponse,
+    summary="Voluntary password change for a logged-in contributor",
+    description=(
+        "Verifies the contributor's current password before setting the new one. "
+        "Issues a fresh JWT. Requires full contributor auth (must_change_password=False)."
+    ),
+    responses={
+        200: {"description": "Password updated, new token issued"},
+        400: {"description": "Current password wrong or new password same as current"},
+        401: {"description": "Invalid or missing token"},
+        403: {"description": "Not a contributor account"},
+    },
+)
+async def contributor_update_password(
+    payload: UpdatePasswordRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_contributor_or_change_password),
+) -> AuthResponse:
+    try:
+        user, token = await auth_service.update_contributor_password(
+            db,
+            user=current_user,
+            current_password=payload.current_password,
+            new_password=payload.new_password,
+        )
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "password_error", "message": str(exc)},
+        )
+    return _to_auth_response(user, token)

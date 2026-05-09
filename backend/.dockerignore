@@ -1,0 +1,35 @@
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local-only data and secrets
+data/
+.env
+.env.*
+!.env.example
+
+# Tests and dev tooling
+tests/
+.mypy_cache/
+.ruff_cache/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# VCS
+.git/
+.gitignore
+
+# Build
+dist/
+build/

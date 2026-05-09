@@ -52,6 +52,7 @@ function ToolbarButton({ onClick, active = false, label, children }: ToolbarButt
 interface RichEditorProps {
   value: unknown
   onChange: (json: unknown) => void
+  editable?: boolean
 }
 
 function parseContent(value: unknown): Record<string, unknown> | undefined {
@@ -62,7 +63,7 @@ function parseContent(value: unknown): Record<string, unknown> | undefined {
   return value as Record<string, unknown>
 }
 
-export function RichEditor({ value, onChange }: RichEditorProps) {
+export function RichEditor({ value, onChange, editable = true }: RichEditorProps) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ codeBlock: false, blockquote: false, heading: false }),
@@ -74,6 +75,7 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
       Placeholder.configure({ placeholder: 'Start writing your article...' }),
     ],
     content: parseContent(value),
+    editable,
     onUpdate: ({ editor: ed }) => {
       onChange(ed.getJSON())
     },
@@ -112,7 +114,7 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
       <div
         role="toolbar"
         aria-label="Text formatting toolbar"
-        className="flex flex-wrap gap-0.5 border-b border-border p-2"
+        className={cn("flex flex-wrap gap-0.5 border-b border-border p-2", !editable && "hidden")}
       >
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}

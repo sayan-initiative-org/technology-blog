@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import random
+import string
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -33,14 +35,28 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
+# ── Temp password generation ──────────────────────────────────────────────────
+# Uppercase + digits only; O/0/I/1 removed to avoid transcription errors.
+_TEMP_ALPHABET = (string.ascii_uppercase + string.digits).translate(
+    str.maketrans("", "", "O0I1")
+)
+
+
+def generate_temp_password() -> str:
+    return "".join(random.SystemRandom().choices(_TEMP_ALPHABET, k=8))
+
+
 # ── JWT issue / verify ────────────────────────────────────────────────────────
-def create_access_token(*, user_id: str, role: str) -> str:
+def create_access_token(
+    *, user_id: str, role: str, must_change_password: bool = False
+) -> str:
     """Issue a signed JWT for the given user. Expiry is configured via settings."""
     now = datetime.now(timezone.utc)
     expire = now + timedelta(minutes=settings.jwt_expires_minutes)
     payload: dict[str, Any] = {
         "sub": str(user_id),
         "role": role,
+        "mcp": must_change_password,
         "iat": int(now.timestamp()),
         "exp": int(expire.timestamp()),
     }
@@ -83,5 +99,6 @@ __all__ = [
     "create_access_token",
     "decode_access_token",
     "verify_admin_token",
+    "generate_temp_password",
     "JWTError",
 ]

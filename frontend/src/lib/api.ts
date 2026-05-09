@@ -31,12 +31,57 @@ export interface AuthUser {
   id: string
   email: string
   name: string
-  role: 'admin' | 'user'
+  role: 'admin' | 'user' | 'super_admin' | 'contributor'
 }
 
 export interface AuthResponse {
   token: string
   user: AuthUser
+  must_change_password?: boolean
+}
+
+// ── Contributor types ─────────────────────────────────────────────────────────
+
+export interface ContributorApplication {
+  id: string
+  name: string
+  email: string
+  bio: string
+  reason: string
+  links: string // JSON array string
+  sample_url: string | null
+  status: 'pending' | 'approved' | 'rejected'
+  approved_at: string | null
+  rejected_at: string | null
+  created_at: string
+}
+
+export interface ContributorArticle {
+  id: string
+  slug: string
+  title: string
+  summary: string | null
+  body_json: string | null
+  status: 'draft' | 'submitted' | 'revisions_requested' | 'published'
+  tags: string
+  revision_notes: string | null
+  author_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Submission {
+  id: string
+  slug: string
+  title: string
+  summary: string | null
+  body_json: string | null
+  status: string
+  author_id: string | null
+  author_name: string | null
+  revision_notes: string | null
+  created_at: string
+  updated_at: string
 }
 
 export async function login(email: string, password: string): Promise<AuthResponse> {
@@ -325,10 +370,233 @@ export function adminTemplateDownloadUrl(format: 'md' | 'docx' | 'pdf'): string 
   return `${BASE_URL}/admin/templates/${format}`
 }
 
+export function contributorTemplateDownloadUrl(format: 'md' | 'docx' | 'pdf'): string {
+  return `${BASE_URL}/contributor/templates/${format}`
+}
+
+export async function contributorUploadDocument(
+  file: File,
+  onProgress: (pct: number) => void,
+): Promise<{ draft_id: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    const formData = new FormData()
+    formData.append('file', file)
+
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) {
+        onProgress(Math.round((event.loaded / event.total) * 100))
+      }
+    })
+
+    xhr.addEventListener('load', () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const data = JSON.parse(xhr.responseText) as { draft_id: string }
+          resolve(data)
+        } catch {
+          reject(new ApiError(xhr.status, 'Invalid response from server'))
+        }
+      } else {
+        reject(new ApiError(xhr.status, xhr.statusText))
+      }
+    })
+
+    xhr.addEventListener('error', () => {
+      reject(new ApiError(0, 'Network error'))
+    })
+
+    xhr.open('POST', `${BASE_URL}/contributor/upload`)
+    xhr.setRequestHeader('Authorization', `Bearer ${getAdminToken()}`)
+    xhr.send(formData)
+  })
+}
+
 export async function adminCreateArticle(): Promise<Article> {
   const raw = await request<Article & { tags: unknown; related_ids: unknown }>('/admin/articles', {
     method: 'POST',
     headers: adminHeaders(),
   })
   return parseArticle(raw)
+}
+
+// ── Contributor signup (public, no auth) ──────────────────────────────────────
+
+export interface ContributorSignupPayload {
+  name: string
+  email: string
+  bio: string
+  reason: string
+  links: string[]
+  sample_url?: string
+}
+
+export async function contributorSignup(payload: ContributorSignupPayload): Promise<{ status: string; message: string }> {
+  return request('/contributor-signup', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+// ── Contributor auth ──────────────────────────────────────────────────────────
+
+export async function contributorChangePassword(newPassword: string, token: string): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/contributor/change-password', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ new_password: newPassword }),
+  })
+}
+
+export async function contributorUpdatePassword(
+  currentPassword: string,
+  newPassword: string,
+  token: string,
+): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/contributor/update-password', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  })
+}
+
+// ── Contributor articles ──────────────────────────────────────────────────────
+
+function contributorHeaders(): Record<string, string> {
+  return { Authorization: `Bearer ${getAdminToken()}` }
+}
+
+export async function contributorListArticles(): Promise<ContributorArticle[]> {
+  return request('/contributor/articles', { headers: contributorHeaders() })
+}
+
+export async function contributorGetArticle(id: string): Promise<ContributorArticle> {
+  return request(`/contributor/articles/${id}`, { headers: contributorHeaders() })
+}
+
+export async function contributorCreateArticle(title: string): Promise<ContributorArticle> {
+  return request('/contributor/articles', {
+    method: 'POST',
+    headers: contributorHeaders(),
+    body: JSON.stringify({ title }),
+  })
+}
+
+export async function contributorUpdateArticle(
+  id: string,
+  data: { title?: string; summary?: string; body_json?: string; tags?: string },
+): Promise<ContributorArticle> {
+  return request(`/contributor/articles/${id}`, {
+    method: 'PATCH',
+    headers: contributorHeaders(),
+    body: JSON.stringify(data),
+  })
+}
+
+export async function contributorDeleteArticle(id: string): Promise<void> {
+  const response = await fetch(`${BASE_URL}/contributor/articles/${id}`, {
+    method: 'DELETE',
+    headers: contributorHeaders(),
+  })
+  if (!response.ok) {
+    let message = response.statusText
+    try {
+      const body = await response.json() as { detail?: string | { message?: string } }
+      if (typeof body.detail === 'string') message = body.detail
+      else if (typeof body.detail === 'object' && body.detail !== null && typeof body.detail.message === 'string') message = body.detail.message
+    } catch { /* ignore */ }
+    throw new ApiError(response.status, message)
+  }
+}
+
+export async function contributorSubmitArticle(id: string): Promise<ContributorArticle> {
+  return request(`/contributor/articles/${id}/submit`, {
+    method: 'POST',
+    headers: contributorHeaders(),
+  })
+}
+
+export async function contributorWithdrawArticle(id: string): Promise<ContributorArticle> {
+  return request(`/contributor/articles/${id}/withdraw`, {
+    method: 'POST',
+    headers: contributorHeaders(),
+  })
+}
+
+// ── Admin: contributor applications ──────────────────────────────────────────
+
+export async function adminListApplications(): Promise<ContributorApplication[]> {
+  return request('/admin/contributor-applications', { headers: adminHeaders() })
+}
+
+export async function adminGetApplication(id: string): Promise<ContributorApplication> {
+  return request(`/admin/contributor-applications/${id}`, { headers: adminHeaders() })
+}
+
+export async function adminApproveApplication(id: string): Promise<{ message: string; temp_password: string; user_id: string }> {
+  return request(`/admin/contributor-applications/${id}/approve`, {
+    method: 'POST',
+    headers: adminHeaders(),
+  })
+}
+
+export async function adminRejectApplication(id: string): Promise<{ message: string }> {
+  return request(`/admin/contributor-applications/${id}/reject`, {
+    method: 'POST',
+    headers: adminHeaders(),
+  })
+}
+
+export async function adminRegenerateTempPassword(appId: string): Promise<{ message: string; temp_password: string; user_id: string }> {
+  return request(`/admin/contributor-applications/${appId}/regenerate-password`, {
+    method: 'POST',
+    headers: adminHeaders(),
+  })
+}
+
+export async function adminDeleteContributor(userId: string): Promise<void> {
+  const response = await fetch(`${BASE_URL}/admin/contributors/${userId}`, {
+    method: 'DELETE',
+    headers: adminHeaders(),
+  })
+  if (!response.ok) {
+    let message = response.statusText
+    try {
+      const body = await response.json() as { detail?: string | { message?: string } }
+      if (typeof body.detail === 'string') message = body.detail
+      else if (typeof body.detail === 'object' && body.detail !== null && typeof body.detail.message === 'string') message = body.detail.message
+    } catch { /* ignore */ }
+    throw new ApiError(response.status, message)
+  }
+}
+
+// ── Admin: submission review ──────────────────────────────────────────────────
+
+export async function adminListSubmissions(): Promise<Submission[]> {
+  return request('/admin/submissions', { headers: adminHeaders() })
+}
+
+export async function adminApproveSubmission(id: string): Promise<Submission> {
+  return request(`/admin/submissions/${id}/approve`, {
+    method: 'POST',
+    headers: adminHeaders(),
+  })
+}
+
+export async function adminRequestRevisions(id: string, notes: string): Promise<Submission> {
+  return request(`/admin/submissions/${id}/request-revisions`, {
+    method: 'POST',
+    headers: adminHeaders(),
+    body: JSON.stringify({ notes }),
+  })
+}
+
+export async function adminGetPendingApplicationsCount(): Promise<{ count: number }> {
+  const apps = await adminListApplications()
+  return { count: apps.length }
+}
+
+export async function adminGetSubmissionsCount(): Promise<{ count: number }> {
+  const subs = await adminListSubmissions()
+  return { count: subs.length }
 }

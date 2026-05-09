@@ -19,7 +19,7 @@ export function AdminLayout() {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
 
-  if (user.role !== 'admin') {
+  if (user.role !== 'admin' && user.role !== 'super_admin') {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="max-w-md text-center">

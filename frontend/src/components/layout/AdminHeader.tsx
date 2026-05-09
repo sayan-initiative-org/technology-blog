@@ -12,9 +12,6 @@ export function AdminHeader() {
         <Link to="/" className="text-lg font-bold text-foreground shrink-0">
           Sayan's Blog
         </Link>
-        <span className="hidden text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:inline">
-          Admin
-        </span>
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
           <UserMenu />

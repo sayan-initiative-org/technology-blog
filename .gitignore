@@ -12,7 +12,16 @@ __pycache__/
 # Node
 node_modules/
 dist/
-.env.local
+
+# Articles
+blogs/articles/
+blogs/templates/
+
+# Secrets — keep .env files local-only
+backend/.env
+backend/.env.local
+backend/.env.example
+backend/.env.production.example
 
 # IDE
 .vscode/

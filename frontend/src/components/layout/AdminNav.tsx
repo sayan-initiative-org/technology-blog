@@ -1,19 +1,39 @@
 import { NavLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Upload, FileText, MessageSquare, ArrowLeft } from 'lucide-react'
+import { Upload, FileText, MessageSquare, ArrowLeft, Users, Inbox } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { adminGetPendingCount } from '@/lib/api'
+import { adminGetPendingCount, adminGetPendingApplicationsCount, adminGetSubmissionsCount } from '@/lib/api'
 import { queryKeys } from '@/lib/queryKeys'
+import { useAuth } from '@/hooks/useAuth'
 
 export function AdminNav() {
-  const { data } = useQuery({
+  const { user } = useAuth()
+  const isSuperAdmin = user?.role === 'super_admin'
+
+  const { data: commentsData } = useQuery({
     queryKey: queryKeys.pendingCount(),
     queryFn: adminGetPendingCount,
     refetchInterval: 30_000,
   })
 
-  const pendingCount = data?.count ?? 0
+  const { data: applicationsData } = useQuery({
+    queryKey: queryKeys.adminApplicationsCount(),
+    queryFn: adminGetPendingApplicationsCount,
+    refetchInterval: 60_000,
+    enabled: isSuperAdmin,
+  })
+
+  const { data: submissionsData } = useQuery({
+    queryKey: queryKeys.adminSubmissionsCount(),
+    queryFn: adminGetSubmissionsCount,
+    refetchInterval: 60_000,
+    enabled: isSuperAdmin,
+  })
+
+  const pendingCount = commentsData?.count ?? 0
+  const applicationsCount = applicationsData?.count ?? 0
+  const submissionsCount = submissionsData?.count ?? 0
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
@@ -53,6 +73,37 @@ export function AdminNav() {
           </span>
         )}
       </NavLink>
+      {isSuperAdmin && (
+        <>
+          <p className="px-3 pt-4 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Contributors
+          </p>
+          <NavLink to="/admin/applicants" className={linkClass}>
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Applicants
+            {applicationsCount > 0 && (
+              <span
+                className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-xs font-medium text-white"
+                aria-label={`${applicationsCount} pending applications`}
+              >
+                {applicationsCount}
+              </span>
+            )}
+          </NavLink>
+          <NavLink to="/admin/submissions" className={linkClass}>
+            <Inbox className="h-4 w-4" aria-hidden="true" />
+            Submissions
+            {submissionsCount > 0 && (
+              <span
+                className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-xs font-medium text-white"
+                aria-label={`${submissionsCount} submissions awaiting review`}
+              >
+                {submissionsCount}
+              </span>
+            )}
+          </NavLink>
+        </>
+      )}
     </nav>
   )
 }

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from sqlalchemy import DateTime, ForeignKey, String, func
+from sqlalchemy import DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -38,7 +38,8 @@ class Article(Base):
     title: Mapped[str]
     summary: Mapped[str | None]
     body_json: Mapped[str | None]  # JSON string (TipTap JSON)
-    status: Mapped[str] = mapped_column(default="draft")  # draft | published
+    # draft | submitted | revisions_requested | published
+    status: Mapped[str] = mapped_column(default="draft")
     reaction_count: Mapped[int] = mapped_column(default=0)
     tags: Mapped[str] = mapped_column(default="[]")  # JSON array string
     related_ids: Mapped[str] = mapped_column(default="[]")  # JSON array of UUID strings
@@ -48,6 +49,12 @@ class Article(Base):
     quarter_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("quarters.id"), nullable=True
     )
+    # Contributor ownership — NULL for admin-authored articles
+    author_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, default=None
+    )
+    # Super-admin revision notes returned to contributor
+    revision_notes: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())

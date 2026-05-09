@@ -63,7 +63,9 @@ export function UserMenu() {
           </AvatarFallback>
         </Avatar>
         {user && (
-          <span className="hidden text-sm font-medium sm:inline">{user.name}</span>
+          <span className="hidden items-center gap-1.5 sm:inline-flex">
+            <span className="text-sm font-medium">{user.name}</span>
+          </span>
         )}
         <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
       </DropdownMenuTrigger>
@@ -74,9 +76,6 @@ export function UserMenu() {
             <DropdownMenuItem asChild>
               <Link to="/login">Sign in</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link to="/signup">Sign up</Link>
-            </DropdownMenuItem>
           </>
         )}
 
@@ -86,6 +85,11 @@ export function UserMenu() {
               <div className="flex flex-col">
                 <span className="text-sm font-medium">{user.name}</span>
                 <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+                {user.role === 'super_admin' && (
+                  <span className="mt-1 inline-block w-fit rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                    Super Admin
+                  </span>
+                )}
                 {user.role === 'admin' && (
                   <span className="mt-1 inline-block w-fit rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                     Admin
@@ -95,7 +99,7 @@ export function UserMenu() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
 
-            {user.role === 'admin' && (
+            {(user.role === 'admin' || user.role === 'super_admin') && (
               <>
                 <DropdownMenuItem asChild>
                   <Link to="/admin">
@@ -107,16 +111,23 @@ export function UserMenu() {
               </>
             )}
 
-            <DropdownMenuItem asChild>
-              <Link to="/profile">Profile</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link to="/account">Account</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link to="/subscription">Subscription</Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            {user.role === 'contributor' && (
+              <>
+                <DropdownMenuItem asChild>
+                  <Link to="/contributor">My dashboard</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/contributor/articles/new">Write article</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/contributor/upload">Upload article</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/contributor/settings">Settings</Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
 
             <DropdownMenuItem
               disabled={signingOut}
