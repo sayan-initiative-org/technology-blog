@@ -16,6 +16,8 @@ dist/
 # Articles
 blogs/articles/
 blogs/templates/
+# Documents
+docs/
 
 # Secrets — keep .env files local-only
 backend/.env
