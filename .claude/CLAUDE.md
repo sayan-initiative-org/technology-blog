@@ -42,6 +42,11 @@ Before answering, classify the user's intent and route to the matching skill or 
 | BA has finalized an epic, files need writing                   | Agent → `business-analyst-writer` |
 | General backend task isolated from main context                | Agent → `backend-engineer`     |
 | General frontend task isolated from main context               | Agent → `frontend-engineer`    |
+| Deep research on agent frameworks, LangGraph, Phoenix, Langfuse | Agent → `agentic-ai-specialist` |
+| What's new in AI this week / topic recommendations             | Agent → `ai-news-scout`        |
+| Model architectures, inference, GPU economics, evals, safety   | Agent → `ai-technology-specialist` |
+| UI/UX, accessibility, design systems, AI-UX patterns           | Agent → `ux-research-specialist` |
+| Indian startup ecosystem, failures, regulatory / financial ground truth | Agent → `indian-startup-researcher` |
 
 ### Hard rules
 
