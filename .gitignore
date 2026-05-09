@@ -16,6 +16,10 @@ dist/
 # Articles
 blogs/articles/
 blogs/templates/
+blogs/news-updates/
+blogs/press-releases/
+blogs/white-papers/
+
 # Documents
 docs/
 

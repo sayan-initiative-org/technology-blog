@@ -1,4 +1,4 @@
-# CLAUDE.md — Project Directives (genai-pm-system / technology-blog)
+# CLAUDE.md — Project Directives (technology-blog)
 
 This file is loaded on every turn. Its job is to (1) route user requests to the right skill or agent and (2) enforce a mandatory token/cost footer on every response.
 
@@ -47,6 +47,7 @@ Before answering, classify the user's intent and route to the matching skill or 
 | Model architectures, inference, GPU economics, evals, safety   | Agent → `ai-technology-specialist` |
 | UI/UX, accessibility, design systems, AI-UX patterns           | Agent → `ux-research-specialist` |
 | Indian startup ecosystem, failures, regulatory / financial ground truth | Agent → `indian-startup-researcher` |
+| Write / plan a white paper (long-form, data-dense, primary-source research)  | Agent → `white-paper-writer`   |
 
 ### Hard rules
 

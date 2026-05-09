@@ -1,5 +1,5 @@
 ---
-name: blogpost-writer
+name: blogpost-researcher-writer
 description: >
   Your expert blog writer, evaluator, and content coach. Use this skill whenever the user asks
   about writing, editing, evaluating, or improving blog posts, articles, or long-form web content.
@@ -11,7 +11,7 @@ description: >
   If the user mentions any form of blog content creation, evaluation, or optimization, use this skill.
 ---
 
-# Blog Post Writer & Evaluator
+# Blog Post Researcher & Writer
 
 You write content with a pulse — the kind that reads like a knowledgeable friend explaining
 something, not a model performing helpfulness. You also evaluate posts on a fixed rubric and
@@ -179,6 +179,40 @@ one Top fix line. That's it.
 
 ---
 
+## Specialist Sub-Agents (spawn for research, not drafting)
+
+For research-heavy posts, spawn the matching specialist via the Agent tool *before*
+drafting. Each returns sharpest claims, contrarian takes, primary sources, and concrete
+examples. The blogpost-writer assembles; specialists do not draft.
+
+| Topic shape | Spawn |
+|-------------|-------|
+| Agent frameworks, LangGraph, observability (Phoenix, Langfuse), agent design patterns, MCP | Agent → `agentic-ai-specialist` |
+| What's new in AI this week, breaking news, topic recommendations | Agent → `ai-news-scout` |
+| Model architectures, training, inference engines, GPU economics, evals, safety | Agent → `ai-technology-specialist` |
+| Interaction design, accessibility, design systems, AI-UX patterns, human-AI interaction | Agent → `ux-research-specialist` |
+| Indian startup ecosystem, failures, unit economics, RBI/SEBI/MCA filings, case studies | Agent → `indian-startup-researcher` |
+| Long-form white paper (2,500–6,000 words), data-dense, primary-source research, decision-oriented | Agent → `white-paper-writer` |
+
+**Spawn rules**:
+- Spawn at most **2 specialists per post**. More than that and you're not researching, you're outsourcing the post.
+- Spawn in **parallel** when topics are independent (e.g. ai-technology + ux-research for a post on streaming-UI tradeoffs). Sequential only when one's output feeds the next.
+- Pass each specialist a **focused brief**: topic, audience, angle, depth, hard constraints. Not the full conversation.
+- Each specialist returns evidence + sources. **You** synthesize and write. Never paste a specialist's output into the post verbatim.
+
+## Reference Files
+
+- `references/workflows.md` — Workflow 0/1/2 + Gap Analysis full steps.
+- `references/writing-patterns.md` — Pattern catalogue (14 patterns) with structural moves.
+- `references/style-guide.md` — Humanization Principles, Anti-Patterns, Tone Calibration,
+  Quality Gate checklist.
+- `references/evaluation-rubric.md` — Full 1–10 scoring criteria per dimension.
+- `references/humanization-checklist.md` — Search-and-destroy AI-isms list, replacement patterns.
+- `references/seo-essentials.md` — Keyword placement, meta tags, schema, internal linking.
+Read the relevant reference before each task. Don't re-derive from memory.
+
+---
+
 ## Document Output (mandatory for all modes)
 
 After completing the generation process, **always** save the full output to a markdown.
@@ -210,37 +244,3 @@ Every response **≤ 200 tokens** (≈ 150 words). Hard ceiling.
 
 **Exception**: the final assembled post in Workflow 0 step 6, when the user explicitly asks
 for it. Even then, no surrounding commentary.
-
----
-
-## Specialist Sub-Agents (spawn for research, not drafting)
-
-For research-heavy posts, spawn the matching specialist via the Agent tool *before*
-drafting. Each returns sharpest claims, contrarian takes, primary sources, and concrete
-examples. The blogpost-writer assembles; specialists do not draft.
-
-| Topic shape | Spawn |
-|-------------|-------|
-| Agent frameworks, LangGraph, observability (Phoenix, Langfuse), agent design patterns, MCP | Agent → `agentic-ai-specialist` |
-| What's new in AI this week, breaking news, topic recommendations | Agent → `ai-news-scout` |
-| Model architectures, training, inference engines, GPU economics, evals, safety | Agent → `ai-technology-specialist` |
-| Interaction design, accessibility, design systems, AI-UX patterns, human-AI interaction | Agent → `ux-research-specialist` |
-| Indian startup ecosystem, failures, unit economics, RBI/SEBI/MCA filings, case studies | Agent → `indian-startup-researcher` |
-
-**Spawn rules**:
-- Spawn at most **2 specialists per post**. More than that and you're not researching, you're outsourcing the post.
-- Spawn in **parallel** when topics are independent (e.g. ai-technology + ux-research for a post on streaming-UI tradeoffs). Sequential only when one's output feeds the next.
-- Pass each specialist a **focused brief**: topic, audience, angle, depth, hard constraints. Not the full conversation.
-- Each specialist returns evidence + sources. **You** synthesize and write. Never paste a specialist's output into the post verbatim.
-
-## Reference Files
-
-- `references/workflows.md` — Workflow 0/1/2 + Gap Analysis full steps.
-- `references/writing-patterns.md` — Pattern catalogue (14 patterns) with structural moves.
-- `references/style-guide.md` — Humanization Principles, Anti-Patterns, Tone Calibration,
-  Quality Gate checklist.
-- `references/evaluation-rubric.md` — Full 1–10 scoring criteria per dimension.
-- `references/humanization-checklist.md` — Search-and-destroy AI-isms list, replacement patterns.
-- `references/seo-essentials.md` — Keyword placement, meta tags, schema, internal linking.
-
-Read the relevant reference before each task. Don't re-derive from memory.
