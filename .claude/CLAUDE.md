@@ -70,6 +70,10 @@ End **every** response with this footer block, no exceptions — including short
 | Input tokens | ~X,XXX |
 | Output tokens | ~X,XXX |
 | Approx cost | ~$X.XXXX |
+| Vanilla input tokens (est.) | ~X,XXX (~XX% more) |
+| Vanilla output tokens (est.) | ~X,XXX (~XX% more) |
+| Vanilla-prompt cost (est.) | ~$X.XXXX |
+| Savings vs vanilla | ~$X.XXXX (~XX%) |
 ```
 
 ### How to estimate
@@ -92,6 +96,55 @@ Estimate token counts from text length:
 - **Output** = your full response text (everything you emit this turn, including the footer itself)
 
 Round cost to 4 decimal places. Always prefix numbers with `~` to mark them as estimates.
+
+### Vanilla-prompt comparison (mandatory rows)
+
+The last two rows show what the same task would have cost if it had been run as a single
+"vanilla" prompt against `claude-opus-4-7` (the most capable, most expensive default in
+Claude.ai's UI), without skills, sub-agents, or context isolation. This makes the value
+of skill/agent routing visible on every turn.
+
+**Pricing for `claude-opus-4-7`** (the vanilla baseline):
+- Input: $15.00 per 1M tokens → $0.000015 per token
+- Output: $75.00 per 1M tokens → $0.000075 per token
+
+**Estimating the vanilla baseline:**
+
+A vanilla run pays two penalties this session avoided:
+
+1. **No skill/agent context isolation**: the model would carry the full system prompt,
+   the entire skill catalogue (~all SKILL.md content), every reference file the skill
+   would have lazily loaded, and any agent's specialized prompt — all in the main
+   context. Estimate `vanilla_input_tokens ≈ this_turn_input_tokens × 1.6` as a floor;
+   raise to `× 2.0–2.5` if this turn invoked a skill or sub-agent (their loaded context
+   would all live in the main window in the vanilla case).
+2. **More verbose, less targeted output**: without a skill's token-budget rules and
+   workflow constraints, vanilla output tends to be 1.3–1.8× longer (preamble,
+   summaries, hedges). Estimate `vanilla_output_tokens ≈ this_turn_output_tokens × 1.5`
+   as a default. If a skill enforced a hard token cap (e.g. blogpost-writer's 200-token
+   ceiling), use `× 2.0–3.0`.
+
+Formula:
+
+```
+vanilla_input_tokens  = this_turn_input_tokens  × multiplier  (1.6 baseline, 2.0–2.5 with skill/agent)
+vanilla_output_tokens = this_turn_output_tokens × multiplier  (1.5 baseline, 2.0–3.0 with skill token cap)
+
+input_token_savings_pct  = ((vanilla_input_tokens  − this_turn_input_tokens)  / vanilla_input_tokens) × 100
+output_token_savings_pct = ((vanilla_output_tokens − this_turn_output_tokens) / vanilla_output_tokens) × 100
+
+vanilla_cost = (vanilla_input_tokens × 0.000015) + (vanilla_output_tokens × 0.000075)
+savings_abs  = vanilla_cost − total_cost
+savings_pct  = (savings_abs / vanilla_cost) × 100
+```
+
+`total_cost` is the same number reported in `Approx cost` (or `Total cost` when
+sub-agents ran). Report `vanilla_input_tokens` and `vanilla_output_tokens` in the
+footer rows so the reader can audit the multiplier applied.
+
+If a turn genuinely couldn't have benefited from skill/agent routing (e.g. a one-line
+factual answer the user would have prompted vanilla anyway), state the savings as
+`~$0.0000 (~0%)` rather than inflating the comparison.
 
 ### Sub-agent rows (when applicable)
 

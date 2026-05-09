@@ -34,20 +34,38 @@ with something that sounds like a person talking.
 | AI Word | Human Word |
 |---------|-----------|
 | Utilize | Use |
-| Leverage (as verb) | Use / apply / build on |
-| Harness | Use / tap into |
-| Navigate (metaphorical) | Deal with / figure out / handle |
-| Landscape | Market / space / world / field |
-| Delve / dive deep | Explore / look at / dig into |
-| Embark on a journey | Start / begin |
-| Myriad | Many / tons of / a whole range of |
-| Plethora | A lot of / plenty of |
-| Paradigm shift | Big change / sea change / turning point |
-| Seamless / seamlessly | Smooth / easy / without friction |
-| Robust | Strong / solid / reliable |
-| Cutting-edge | New / latest / advanced |
+| Leverage (as verb) | Use, apply, build on |
+| Harness | Use, tap into |
+| Navigate (metaphorical) | Deal with, figure out, handle |
+| Landscape | Market, space, world, field |
+| Delve, dive deep | Explore, look at, dig into |
+| Embark on a journey | Start, begin |
+| Myriad | Many, tons of, a whole range of |
+| Plethora | A lot of, plenty of |
+| Paradigm shift | Big change, sea change, turning point |
+| Seamless, seamlessly | Smooth, easy, without friction |
+| Robust | Strong, solid, reliable |
+| Cutting-edge | New, latest, advanced |
 | Game-changer | (be specific about what changed and why) |
 | Synergy | (describe the actual benefit) |
+
+### Punctuation Killers (the 2026 AI fingerprint)
+
+The em-dash (`—`) and the hyphen-as-separator (` - `) are now the single loudest AI tell.
+Strip every one. Compound words (`open-source`, `well-known`, `research-based`) keep
+their hyphens; only the dash-as-clause-separator habit gets killed.
+
+| AI Pattern | Human Replacement |
+|------------|-------------------|
+| "It's fast — and cheap." | "It's fast, and cheap." or "It's fast. Also cheap." |
+| "Three things matter — speed, cost, trust." | "Three things matter: speed, cost, trust." |
+| "RAG is overhyped — most apps don't need it." | "RAG is overhyped: most apps don't need it." |
+| "He shipped it — eventually." | "He shipped it, eventually." |
+| "The point — and this matters — is X." | "The point (and this matters) is X." |
+| "Two options exist — A and B." | "Two options exist: A and B." |
+
+**Self-check**: search the draft for `—` and ` - `. Both counts must be zero before
+delivery. Hyphens *inside* compound words are fine (`AI-generated`, `cross-checked`).
 
 ---
 
@@ -111,6 +129,63 @@ Swap any generic heading for one with personality:
   with context-setting or definitions, rewrite it.
 - **Closing**: Does it look forward or ask a question? If it summarizes what was already said,
   rewrite it. The reader doesn't need a recap — they just read the thing.
+
+---
+
+## Phase 4.5: Research and Citation Audit
+
+Before any post leaves the workshop, run this pass. Trust is destroyed once and earned
+slowly; bad citations are the fastest way to lose a reader.
+
+### Claim Inventory
+List every factual claim in the draft (statistics, dates, named studies, vendor
+behavior, benchmark results, regulator actions). For each:
+
+- [ ] Is there a **primary source** linked? (paper, official changelog, dataset, filing,
+  original announcement)
+- [ ] Is the **date** of the source visible to the reader? (e.g. "in a March 2025 paper")
+- [ ] Is the **methodology or sample** mentioned when the number is contestable?
+  ("on HumanEval, n=164 problems" beats "in benchmarks")
+- [ ] Has the URL been **verified live** with WebFetch in this session?
+- [ ] If the claim is **surprising, contested, or load-bearing**, is there a second
+  independent source confirming it?
+
+### Source Quality Ladder (prefer higher tiers)
+
+1. Peer-reviewed paper, original dataset, official spec, regulator filing.
+2. Vendor's own changelog, release notes, or engineering blog (when it's about their
+   product).
+3. Reputable journalism with named reporter and primary-source links (Reuters, FT, AP,
+   The Information, Bloomberg, Ars Technica, etc.).
+4. Industry analyst reports with methodology disclosed (Gartner, IDC, Stack Overflow
+   Developer Survey).
+5. Practitioner blog posts with reproducible setups or shared code.
+6. Aggregator summaries (use only as a way to find tier 1–4 sources, never as the cite).
+
+If the only available source is tier 6, either find a better one or remove the claim.
+
+### Recency Check
+
+For domains that move fast (LLMs, AI tooling, browser APIs, regulation, market data):
+
+- Source older than **18 months**? Flag explicitly: "as of late 2024" or "this may have
+  changed." Look for an update.
+- Source older than **3 years** in a fast domain? Default position: replace. Quote it
+  only when it's the canonical reference (e.g. the original Transformer paper).
+
+### References Section
+
+Long-form posts (Workflow 0 and 1) end with a numbered references section:
+
+```
+## References
+
+1. Author/Org. *Title*. Publication, YYYY-MM-DD. <URL> (accessed 2026-05-09).
+2. ...
+```
+
+Inline links in the body are fine and encouraged. The end-of-post list exists so the
+reader can audit the full chain in one place.
 
 ---
 
