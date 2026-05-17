@@ -11,6 +11,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 
+from app.core.logging import configure_logging
+
+configure_logging()
+
 from app.api.v1 import (
     admin_articles,
     admin_comments,
@@ -121,6 +125,15 @@ async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONR
     return JSONResponse(
         status_code=429,
         content={"code": "rate_limited", "message": "Too many requests, please wait"},
+    )
+
+
+@app.exception_handler(Exception)
+async def _unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"code": "internal_error", "message": "An unexpected error occurred"},
     )
 
 

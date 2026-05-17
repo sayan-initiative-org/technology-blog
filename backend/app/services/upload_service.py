@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import unicodedata
 from pathlib import Path
@@ -12,6 +13,8 @@ from app.core.storage import delete_upload, save_upload
 from app.dao import article_dao
 from app.models.article import Article
 from app.services.exceptions import ExtractionFailed, InvalidFile
+
+logger = logging.getLogger(__name__)
 
 _MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB
 _ALLOWED_EXTENSIONS = {".pdf", ".docx", ".md"}
@@ -188,26 +191,31 @@ async def process_upload(
     Returns the new draft article ID.
     Raises InvalidFile or ExtractionFailed on error.
     """
+    logger.info("Processing upload: filename=%s ext=%s size=%d", original_filename, ext, len(content))
+
     # Magic bytes check
     if ext == ".pdf" and not content.startswith(_PDF_MAGIC):
+        logger.warning("Magic bytes mismatch for PDF: filename=%s", original_filename)
         raise InvalidFile(code="invalid_format", message="Invalid file format")
     if ext == ".docx" and not content.startswith(_DOCX_MAGIC):
+        logger.warning("Magic bytes mismatch for DOCX: filename=%s", original_filename)
         raise InvalidFile(code="invalid_format", message="Invalid file format")
     if ext == ".md":
-        # For markdown, validate it's valid UTF-8
         try:
             content.decode("utf-8")
         except UnicodeDecodeError:
+            logger.warning("UTF-8 decode failure for markdown: filename=%s", original_filename)
             raise InvalidFile(code="invalid_format", message="Invalid markdown file encoding")
 
     # Save to uploads directory with UUID filename
     saved_path = await save_upload(content, ext)
+    logger.debug("Saved upload: path=%s", saved_path)
 
     # Extract content via ExtractionService
     try:
         extracted = await extraction_service.extract(saved_path, original_filename)
     except Exception as exc:
-        # Clean up the saved file on extraction failure
+        logger.exception("Extraction failed: filename=%s path=%s", original_filename, saved_path)
         await delete_upload(saved_path)
         raise ExtractionFailed("Could not extract content from file") from exc
 

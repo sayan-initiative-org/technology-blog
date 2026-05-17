@@ -19,7 +19,7 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     env:
-      PREVIEW_API_URL: https://thesecoddraft-api-pr-${{ github.event.pull_request.number }}.fly.dev/api
+      PREVIEW_API_URL: https://techsangam-api-pr-${{ github.event.pull_request.number }}.fly.dev/api
       BRANCH_NAME: pr-${{ github.event.pull_request.number }}
     defaults:
       run:
@@ -46,7 +46,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy frontend/dist --project-name=thesecoddraft --branch=${{ env.BRANCH_NAME }}
+          command: pages deploy frontend/dist --project-name=techsangam --branch=${{ env.BRANCH_NAME }}
           workingDirectory: ${{ github.workspace }}
 
       - name: Comment preview URL on PR

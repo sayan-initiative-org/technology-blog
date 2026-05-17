@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
+
+logger = logging.getLogger(__name__)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -75,6 +79,7 @@ async def update_user_role(
     updated = await user_dao.update_role(db, user, payload.role)
     await db.commit()
     await db.refresh(updated)
+    logger.info("User role updated: user_id=%s new_role=%s by=%s", user_id, payload.role, caller.id)
     return UserAdminSchema.model_validate(updated)
 
 
@@ -103,3 +108,4 @@ async def delete_user(
         )
     await db.delete(user)
     await db.commit()
+    logger.info("User hard-deleted: user_id=%s by=%s", user_id, caller.id)

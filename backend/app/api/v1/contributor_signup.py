@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+
+logger = logging.getLogger(__name__)
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Annotated
@@ -57,6 +60,7 @@ async def submit_contributor_signup(
     existing = await contributor_application_dao.get_by_email(db, normalized_email)
     if existing is not None:
         if existing.status == "pending":
+            logger.warning("Signup rejected: application already pending email=%s", normalized_email)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
@@ -67,6 +71,7 @@ async def submit_contributor_signup(
         if existing.status == "rejected" and existing.rejected_at is not None:
             cooldown_ends = existing.rejected_at + timedelta(days=_COOLDOWN_DAYS)
             if datetime.now(timezone.utc) < cooldown_ends:
+                logger.warning("Signup rejected: cooldown active email=%s until=%s", normalized_email, cooldown_ends.date().isoformat())
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail={
@@ -75,6 +80,7 @@ async def submit_contributor_signup(
                     },
                 )
         if existing.status == "approved":
+            logger.warning("Signup rejected: already approved email=%s", normalized_email)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
@@ -93,6 +99,7 @@ async def submit_contributor_signup(
         sample_url=payload.sample_url,
     )
     await db.commit()
+    logger.info("Contributor application submitted: email=%s", normalized_email)
 
     return ContributorSignupResponse(
         status="submitted",

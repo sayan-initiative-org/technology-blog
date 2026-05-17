@@ -241,35 +241,228 @@ This ensures that if the git history ever leaks, the temporary password cannot b
 
 ## 2. Day-2 ops
 
-### Tail logs
+### 2.1 Secrets & Environment Variables — Updating After Deploy
+
+#### View current secrets
+```bash
+flyctl secrets list --app techsangam-api
+```
+
+#### Update a single secret (e.g., rotate `JWT_SECRET`)
+```bash
+# Generate a new JWT secret
+NEW_JWT_SECRET="$(openssl rand -hex 48)"
+
+# Set it
+flyctl secrets set --app techsangam-api JWT_SECRET="$NEW_JWT_SECRET"
+
+# This triggers an automatic machine restart (brief downtime ~10–20s)
+```
+
+#### Update multiple secrets at once
+```bash
+flyctl secrets set --app techsangam-api \
+  JWT_SECRET="$(openssl rand -hex 48)" \
+  ADMIN_TOKEN="$(openssl rand -hex 32)"
+
+# All machines restart after updates are applied
+```
+
+#### Common secret rotations & when to do them
+
+| Secret | Rotation frequency | Why | How |
+|--------|-------------------|-----|-----|
+| `JWT_SECRET` | Every 6 months OR after suspected compromise | Invalidates all issued tokens; compromised secret = all sessions hijacked | Generate with `openssl rand -hex 48`; users must re-login after rotation |
+| `ADMIN_TOKEN` | Quarterly or if leaked | Legacy shim; if exposed, attackers can call privileged endpoints | Generate with `openssl rand -hex 32` |
+| `SUPER_ADMIN_PASSWORD` | Quarterly OR after any unauthorized access | App-level credential; rotate independently from DB passwords | Change via `/admin` UI → Settings → Change Password (don't store in Fly after first use) |
+| `DATABASE_URL` | Only if DB credentials compromised | Neon password rotation is rare; done via Neon console if needed | Copy new pooled connection string from Neon, ensure it has `+asyncpg` |
+| `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | Quarterly or if exposed | Cloudflare R2 credentials; rotation prevents unauthorized file access | Generate new token pair in Cloudflare dashboard → R2 → Manage API Tokens |
+
+#### Verify secrets are applied
+```bash
+# Check recent releases (secret updates trigger a release)
+flyctl releases --app techsangam-api
+
+# Tail logs to confirm no errors during restart
+flyctl logs --app techsangam-api
+```
+
+#### ⚠️ Important: Secret changes require user re-auth
+- **JWT_SECRET rotation:** All existing sessions/tokens become invalid. Users must log in again.
+- **SUPER_ADMIN_PASSWORD rotation:** Only affects future super-admin logins; existing sessions remain valid.
+- **Database credential rotation:** Causes immediate app restarts; plan during low-traffic windows.
+
+---
+
+### 2.2 Deploying Code Changes
+
+#### Prerequisites
+- Backend changes committed and pushed to `main` branch
+- All tests passing locally (`pytest backend/tests/`)
+- No uncommitted changes (`git status` should be clean)
+
+#### Option A: Automatic deployment via GitHub Actions (recommended)
+
+1. **Push to `main`:**
+   ```bash
+   git add .
+   git commit -m "feat: add new endpoint"
+   git push origin main
+   ```
+
+2. **GitHub Actions workflow automatically:**
+   - Runs backend tests
+   - Builds the Docker image
+   - Deploys to Fly.io via `FLY_API_TOKEN`
+   - Runs frontend build & deploys to Cloudflare Pages
+
+3. **Monitor the deployment:**
+   ```bash
+   # Watch Fly logs in real-time
+   flyctl logs --app techsangam-api
+   
+   # Or check GitHub Actions: Repo → Actions → latest workflow run
+   ```
+
+4. **Verify deployment succeeded:**
+   ```bash
+   curl https://api.techsangam.in/health
+   # Should return: {"status":"ok"}
+   
+   # Check current release
+   flyctl releases --app techsangam-api | head -5
+   ```
+
+#### Option B: Manual deployment (for emergency patches or CI bypass)
+
+1. **Build and deploy backend:**
+   ```bash
+   cd backend
+   
+   # Ensure .env is NOT committed; secrets come from Fly only
+   flyctl deploy --remote-only
+   
+   # --remote-only builds on Fly's servers (faster than local build)
+   ```
+
+2. **Deploy frontend:**
+   ```bash
+   cd frontend
+   npm ci
+   npm run build
+   
+   npx wrangler pages deploy dist --project-name=techsangam --branch=main
+   ```
+
+3. **Smoke test:**
+   ```bash
+   curl https://api.techsangam.in/health
+   curl https://techsangam.in/  # Check frontend loads
+   ```
+
+#### Deployment workflow diagram
+```
+main branch push
+      ↓
+GitHub Actions triggers
+      ├─ Backend: pytest + docker build + flyctl deploy
+      ├─ Frontend: npm build + wrangler pages deploy
+      └─ Both pass? ✅ Site is live; fail? 🔴 Rollback needed
+```
+
+#### Handle deployment failures
+
+**If the backend deploy fails:**
+```bash
+# Check the error
+flyctl logs --app techsangam-api | tail -50
+
+# Rollback to previous version
+flyctl releases --app techsangam-api  # Find the previous release ID
+flyctl releases rollback <VERSION_ID> --app techsangam-api
+
+# Fix the code, commit, push to trigger re-deploy
+git revert <bad-commit-hash>
+git push origin main
+```
+
+**If the frontend deploy fails:**
+```bash
+# Check Cloudflare Pages build logs
+# Repo → Settings → Pages → View build details
+
+# Manual rollback (deploy from previous working commit)
+git checkout <working-commit-hash>
+cd frontend && npm ci && npm run build
+npx wrangler pages deploy dist --project-name=techsangam --branch=main
+
+# Or use Wrangler to revert:
+# (Check Cloudflare dashboard → Pages → techsangam → Deployments → Rollback)
+```
+
+#### Database migrations during deployment
+
+**If you added/changed schema (Alembic migrations):**
+
+1. **Create migration:**
+   ```bash
+   cd backend
+   alembic revision --autogenerate -m "add user_roles table"
+   ```
+
+2. **Review the generated migration file** in `backend/alembic/versions/`:
+   ```python
+   # Check it looks correct before deploying
+   ```
+
+3. **On deploy, migrations run automatically** (see `backend/app/main.py` startup hook).
+
+4. **Verify migration succeeded:**
+   ```bash
+   # Check Neon for the new schema
+   # Neon console → SQL Editor → SELECT * FROM information_schema.tables;
+   
+   # Or via psql
+   psql "$DATABASE_URL" -c "\dt"  # List tables
+   ```
+
+#### Zero-downtime deployment best practices
+
+- **Coordinated deploys:** Frontend and backend should work with both old and new API contracts during transition (backward-compatible changes).
+- **Staged rollout (future):** Use Fly's canary deployment to test on 10% traffic before full rollout.
+- **Health check:** Fly automatically restarts unhealthy machines; ensure `/health` endpoint always returns `{"status":"ok"}`.
+
+---
+
+### 2.3 Tail logs
 
 ```bash
 flyctl logs --app techsangam-api
 ```
 
-### Restart the machine
+### 2.4 Restart the machine
 
 ```bash
 flyctl machine restart --app techsangam-api
 ```
 
-### List recent releases
+### 2.5 List recent releases
 
 ```bash
 flyctl releases --app techsangam-api
 ```
 
-### Rollback
+### 2.6 Rollback
 
 ```bash
 flyctl releases rollback <VERSION> --app techsangam-api
 ```
 
-### Connect to the DB
+### 2.7 Connect to the DB
 
 Use Neon's web SQL console, or `psql` with the connection string. Avoid running ad-hoc DDL — use Alembic migrations.
 
-### Inspect the upload volume
+### 2.8 Inspect the upload volume
 
 ```bash
 flyctl ssh console --app techsangam-api -C "ls -la /data/uploads

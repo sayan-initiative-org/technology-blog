@@ -33,7 +33,7 @@ The 36–42% "no market need" figure cited across aggregators traces to CB Insig
 | Funding dependency / single investor | Medium — documented | Dunzo (Reliance), ZestMoney (NBFC partners) |
 | Wrong product for Indian market | Medium — industry consensus | Most edtech, BNPL, Koo |
 
-The governance failure pattern has structural causes, not just individual bad actors. The IVCA/Deloitte Startup Governance Playbook (June 2023) identified recurring deficiencies: boards with no independent directors, no audit committees, no conflict-of-interest policies, and founder override of procurement. These are what happens when growth-stage companies are governed like seed-stage companies while deploying Series B/C capital.
+The governance failure pattern has structural causes, not just individual bad actors. The IVCA/Deloitte Startup Governance Playbook (June 2023) identified recurring deficiencies: boards with no independent directors, no audit committees, no conflict-of-interest policies, and founder override of procurement. These are whatF happens when growth-stage companies are governed like seed-stage companies while deploying Series B/C capital.
 
 ---
 

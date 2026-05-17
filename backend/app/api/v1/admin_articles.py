@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+logger = logging.getLogger(__name__)
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Annotated
@@ -349,6 +352,7 @@ async def approve_submission(
             detail={"code": "invalid_status_transition", "current_status": article.status},
         )
 
+    logger.info("Submission approved: article_id=%s", article_id)
     article.status = "published"
     article.published_at = datetime.now(timezone.utc)
     await article_dao.save(db, article)
@@ -395,6 +399,7 @@ async def request_revisions(
             detail={"code": "invalid_status_transition", "current_status": article.status},
         )
 
+    logger.info("Revisions requested: article_id=%s", article_id)
     article.status = "revisions_requested"
     article.revision_notes = notes
     await article_dao.save(db, article)

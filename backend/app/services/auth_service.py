@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 
 from sqlalchemy.exc import IntegrityError
@@ -13,6 +14,8 @@ from app.core.security import (
 from app.dao import user_dao
 from app.models.user import User
 from app.services.exceptions import ConflictError, ValidationError
+
+logger = logging.getLogger(__name__)
 
 
 async def signup(
@@ -29,6 +32,7 @@ async def signup(
 
     existing = await user_dao.get_by_email(db, normalized_email)
     if existing is not None:
+        logger.warning("Signup rejected: email already registered email=%s", normalized_email)
         raise ConflictError("Email already registered")
 
     role = "admin" if await user_dao.count(db) == 0 else "user"
@@ -43,8 +47,10 @@ async def signup(
         )
     except IntegrityError as exc:  # race: two concurrent signups
         await db.rollback()
+        logger.warning("Signup race condition: email=%s", normalized_email)
         raise ConflictError("Email already registered") from exc
 
+    logger.info("User signed up: user_id=%s role=%s", user.id, role)
     token = create_access_token(user_id=user.id, role=user.role)
     return user, token
 
@@ -62,6 +68,7 @@ async def login(
     normalized_email = email.strip().lower()
     user = await user_dao.get_by_email(db, normalized_email)
     if user is None or not verify_password(password, user.password_hash):
+        logger.warning("Login failed: invalid credentials email=%s", normalized_email)
         raise ValidationError("Invalid email or password")
 
     # Check temp password expiry for contributors
@@ -71,8 +78,10 @@ async def login(
         and user.temp_password_expires_at is not None
         and user.temp_password_expires_at < datetime.now(timezone.utc)
     ):
+        logger.warning("Login failed: temp password expired user_id=%s", user.id)
         raise ValidationError("Temporary password has expired — contact the admin")
 
+    logger.info("User logged in: user_id=%s role=%s", user.id, user.role)
     token = create_access_token(
         user_id=user.id,
         role=user.role,
@@ -92,6 +101,7 @@ async def change_contributor_password(
         ValidationError: new password is the same as the current password hash check.
     """
     if verify_password(new_password, user.password_hash):
+        logger.warning("Password change rejected: same as current user_id=%s", user.id)
         raise ValidationError("New password must differ from the current password")
 
     user = await user_dao.update_password(
@@ -101,6 +111,7 @@ async def change_contributor_password(
         must_change_password=False,
         temp_password_expires_at=None,
     )
+    logger.info("Contributor first-login password changed: user_id=%s", user.id)
     token = create_access_token(user_id=user.id, role=user.role, must_change_password=False)
     return user, token
 
@@ -117,9 +128,11 @@ async def update_contributor_password(
         ValidationError: new password is the same as the current one.
     """
     if not verify_password(current_password, user.password_hash):
+        logger.warning("Password update rejected: wrong current password user_id=%s", user.id)
         raise ValidationError("Current password is incorrect")
 
     if verify_password(new_password, user.password_hash):
+        logger.warning("Password update rejected: same as current user_id=%s", user.id)
         raise ValidationError("New password must differ from the current password")
 
     user = await user_dao.update_password(
@@ -129,6 +142,7 @@ async def update_contributor_password(
         must_change_password=False,
         temp_password_expires_at=None,
     )
+    logger.info("Contributor password updated: user_id=%s", user.id)
     token = create_access_token(user_id=user.id, role=user.role, must_change_password=False)
     return user, token
 

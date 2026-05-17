@@ -1,4 +1,4 @@
-app = "thesecoddraft-api"
+app = "techsangam-api"
 primary_region = "bom"
 
 [build]

@@ -1,9 +1,5 @@
 from __future__ import annotations
 
-# boto3>=1.34.0 is required for R2 support. Add to pyproject.toml dependencies:
-#   "boto3>=1.34.0",
-#   "botocore>=1.34.0",
-
 import asyncio
 import logging
 import os
@@ -12,10 +8,12 @@ from pathlib import Path
 
 import anyio
 
+from app.core.config import settings
+
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# R2 client — built once at module load if env vars are present
+# R2 client — skipped entirely in DEV_MODE; built once at module load otherwise
 # ---------------------------------------------------------------------------
 
 _R2_ACCOUNT_ID = os.getenv("R2_ACCOUNT_ID", "")
@@ -24,7 +22,10 @@ _R2_SECRET_ACCESS_KEY = os.getenv("R2_SECRET_ACCESS_KEY", "")
 _R2_BUCKET_NAME = os.getenv("R2_BUCKET_NAME", "")
 _R2_PUBLIC_URL = os.getenv("R2_PUBLIC_URL", "").rstrip("/")
 
-_USE_R2 = all([_R2_ACCOUNT_ID, _R2_ACCESS_KEY_ID, _R2_SECRET_ACCESS_KEY, _R2_BUCKET_NAME])
+_USE_R2 = (
+    not settings.dev_mode
+    and all([_R2_ACCOUNT_ID, _R2_ACCESS_KEY_ID, _R2_SECRET_ACCESS_KEY, _R2_BUCKET_NAME])
+)
 
 if _USE_R2:
     import boto3
@@ -37,10 +38,13 @@ if _USE_R2:
         region_name="auto",
     )
 else:
-    logger.warning(
-        "R2 env vars not configured (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, "
-        "R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME). Falling back to local disk storage."
-    )
+    if not settings.dev_mode:
+        logger.warning(
+            "R2 env vars not configured (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, "
+            "R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME). Falling back to local disk storage."
+        )
+    else:
+        logger.debug("DEV_MODE: using local disk storage, R2 disabled.")
     _s3 = None  # type: ignore[assignment]
 
 
@@ -49,8 +53,10 @@ else:
 # ---------------------------------------------------------------------------
 
 def _local_uploads_dir() -> Path:
-    uploads_dir = os.getenv("UPLOADS_DIR", "/data/uploads")
-    p = Path(uploads_dir)
+    # Use settings.uploads_dir so the value is always sourced from .env via
+    # pydantic-settings, not from os.environ which pydantic-settings does not
+    # populate when loading from an env file.
+    p = Path(settings.uploads_dir)
     p.mkdir(parents=True, exist_ok=True)
     return p
 

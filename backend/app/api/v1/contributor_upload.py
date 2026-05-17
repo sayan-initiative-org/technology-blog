@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
@@ -15,6 +16,7 @@ from app.services import upload_service
 from app.services.exceptions import ExtractionFailed, InvalidFile
 
 router = APIRouter(tags=["contributor"])
+logger = logging.getLogger(__name__)
 
 _TEMPLATES_DIR = Path(__file__).parent.parent.parent.parent / "templates"
 
@@ -119,11 +121,19 @@ async def upload_file(
             db, content, ext, original_filename, extraction_service
         )
     except InvalidFile as exc:
+        logger.warning(
+            "Invalid file rejected: filename=%s code=%s user_id=%s",
+            original_filename, exc.code, current_user.id,
+        )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"code": exc.code, "message": exc.message},
         )
     except ExtractionFailed:
+        logger.error(
+            "Extraction failed for contributor upload: filename=%s user_id=%s",
+            original_filename, current_user.id,
+        )
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={"code": "extraction_failed", "message": "Could not extract content from file"},
@@ -135,4 +145,8 @@ async def upload_file(
         article.author_id = current_user.id
         await db.commit()
 
+    logger.info(
+        "Contributor upload succeeded: filename=%s draft_id=%s user_id=%s",
+        original_filename, draft_id, current_user.id,
+    )
     return {"draft_id": draft_id}

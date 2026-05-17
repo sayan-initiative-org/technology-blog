@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
@@ -12,6 +13,7 @@ from app.services import upload_service
 from app.services.exceptions import ExtractionFailed, InvalidFile
 
 router = APIRouter(tags=["admin"])
+logger = logging.getLogger(__name__)
 
 _MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB
 _ALLOWED_EXTENSIONS = {".pdf", ".docx", ".md"}
@@ -63,14 +65,17 @@ async def upload_file(
             db, content, ext, original_filename, extraction_service
         )
     except InvalidFile as exc:
+        logger.warning("Invalid file rejected: filename=%s code=%s", original_filename, exc.code)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"code": exc.code, "message": exc.message},
         )
     except ExtractionFailed:
+        logger.error("Extraction failed for upload: filename=%s", original_filename)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={"code": "extraction_failed", "message": "Could not extract content from file"},
         )
 
+    logger.info("Upload succeeded: filename=%s draft_id=%s", original_filename, draft_id)
     return {"draft_id": draft_id}
