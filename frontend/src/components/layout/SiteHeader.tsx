@@ -29,8 +29,8 @@ export function SiteHeader() {
   return (
     <header role="banner" className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between gap-4">
-        <Link to="/" className="text-lg font-bold text-foreground shrink-0">
-          Sayan's Blog
+        <Link to="/" className="text-lg font-bold text-foreground shrink-0 leading-none">
+          Tech Sangam<sup className="text-[0.55em] font-normal text-muted-foreground align-super ml-0.5">In</sup>
         </Link>
 
         <nav aria-label="Main navigation" className="hidden md:flex items-center gap-6">

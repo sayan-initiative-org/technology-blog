@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Upload, FileText, MessageSquare, ArrowLeft, Users, Inbox } from 'lucide-react'
+import { Upload, FileText, MessageSquare, ArrowLeft, Users, Inbox, UserCog } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { adminGetPendingCount, adminGetPendingApplicationsCount, adminGetSubmissionsCount } from '@/lib/api'
@@ -101,6 +101,13 @@ export function AdminNav() {
                 {submissionsCount}
               </span>
             )}
+          </NavLink>
+          <p className="px-3 pt-4 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            System
+          </p>
+          <NavLink to="/admin/users" className={linkClass}>
+            <UserCog className="h-4 w-4" aria-hidden="true" />
+            Users
           </NavLink>
         </>
       )}
