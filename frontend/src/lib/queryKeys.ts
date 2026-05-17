@@ -18,4 +18,5 @@ export const queryKeys = {
   adminSubmissions: () => ['admin', 'submissions'] as const,
   adminApplicationsCount: () => ['admin', 'applications-count'] as const,
   adminSubmissionsCount: () => ['admin', 'submissions-count'] as const,
+  adminUsers: () => ['admin', 'users'] as const,
 }

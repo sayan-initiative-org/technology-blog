@@ -217,7 +217,7 @@ Read the relevant reference before each task. Don't re-derive from memory.
 
 After completing the generation process, **always** save the full output to a markdown.
 
-- **Path:** `/Users/sayan/Projects/technology-blog/blogs/articles/`
+- **Path:** `/Users/sayan/Projects/technology-blog/blogs/<agent_name>/`
 - **Filename convention:** derive a 3–5 word slug from the research topic (lowercase, hyphen-separated), append the current date (`YYYY-MM-DD`).
 
 Examples:
@@ -227,7 +227,24 @@ Examples:
 
 - **File content:** the complete  output exactly as presented to the user — the generated content — preceded by a frontmatter block:
 
-After writing the file, tell the user: "Saved to `articles/[filename].md`."
+After writing the file, tell the user: "Saved to `<agent_name>/[filename].md`."
+
+```
+<agent_name>/[slug]-[YYYY-MM-DD].md
+
+<agent_name> is the name of the agent driving the workflow, e.g. `blogpost-researcher-writer` or `white-paper-writer`. The slug is a concise, human-readable summary of the topic, derived from the title or angle of the post. The date is the current date in year-month-day format.
+
+Folder structure example:
+/Users/sayan/Projects/technology-blog/blogs/
+  ├── blogpost-researcher-writer/
+  │   ├── saas-invoice-automation-2026-05-02.md
+  │   └── langgraph-agents-to-sell-2026-05-02.md
+  └── white-paper-writer/
+      └── ai-agent-economics-2026-05-03.md    
+
+```
+
+follow this format to store every piece of generated content only when user asks. This creates a searchable archive of all outputs, organized by agent and topic.
 
 ---
 

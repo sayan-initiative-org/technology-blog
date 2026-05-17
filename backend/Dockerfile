@@ -34,7 +34,9 @@ RUN pip install --prefix=/install --upgrade pip \
         "bleach>=6.1.0" \
         "anyio>=4.4.0" \
         "email-validator>=2.1.0" \
-        "mistune>=3.0.0"
+        "mistune>=3.0.0" \
+        "boto3>=1.34.0" \
+        "botocore>=1.34.0"
 
 
 FROM python:3.11-slim AS runtime

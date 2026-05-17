@@ -164,3 +164,19 @@
 .prose-article img {
   @apply rounded-md max-w-full my-4;
 }
+
+.prose-article table {
+  @apply w-full border-collapse my-6 text-sm;
+}
+
+.prose-article th {
+  @apply border border-border bg-muted px-4 py-2 text-left font-semibold text-foreground;
+}
+
+.prose-article td {
+  @apply border border-border px-4 py-2 text-foreground align-top;
+}
+
+.prose-article tr:nth-child(even) td {
+  background-color: color-mix(in srgb, var(--muted) 30%, transparent);
+}

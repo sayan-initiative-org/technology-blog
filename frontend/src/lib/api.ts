@@ -600,3 +600,37 @@ export async function adminGetSubmissionsCount(): Promise<{ count: number }> {
   const subs = await adminListSubmissions()
   return { count: subs.length }
 }
+
+// ── User management (super_admin only) ───────────────────────────────────────
+
+export type UserRole = 'admin' | 'user' | 'super_admin' | 'contributor'
+
+export interface AdminUser {
+  id: string
+  email: string
+  name: string
+  role: UserRole
+  must_change_password: boolean
+  created_at: string
+}
+
+export async function adminListUsers(): Promise<{ users: AdminUser[]; total: number }> {
+  return request<{ users: AdminUser[]; total: number }>('/admin/users', {
+    headers: adminHeaders(),
+  })
+}
+
+export async function adminUpdateUserRole(userId: string, role: UserRole): Promise<AdminUser> {
+  return request<AdminUser>(`/admin/users/${userId}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify({ role }),
+    headers: adminHeaders(),
+  })
+}
+
+export async function adminDeleteUser(userId: string): Promise<void> {
+  await request<void>(`/admin/users/${userId}`, {
+    method: 'DELETE',
+    headers: adminHeaders(),
+  })
+}

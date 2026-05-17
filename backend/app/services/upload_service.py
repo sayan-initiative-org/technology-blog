@@ -105,6 +105,47 @@ def _block_tokens_to_tiptap(tokens: list[dict]) -> list[dict]:
             inner = _block_tokens_to_tiptap(token.get("children", []))
             if inner:
                 nodes.append({"type": "blockquote", "content": inner})
+        elif typ == "table":
+            # mistune table AST: children = [table_head, table_body]
+            # table_head.children = [table_cell, ...] (head=True)
+            # table_body.children = [table_row, ...], table_row.children = [table_cell, ...]
+            table_parts = token.get("children", [])
+            head_part = next((p for p in table_parts if p.get("type") == "table_head"), None)
+            body_part = next((p for p in table_parts if p.get("type") == "table_body"), None)
+
+            table_rows: list[dict] = []
+
+            if head_part:
+                header_row: dict = {
+                    "type": "tableRow",
+                    "content": [
+                        {
+                            "type": "tableHeader",
+                            "attrs": {"colspan": 1, "rowspan": 1, "colwidth": None},
+                            "content": [{"type": "paragraph", "content": _inline_tokens_to_tiptap(cell.get("children", []))}],
+                        }
+                        for cell in head_part.get("children", [])
+                    ],
+                }
+                table_rows.append(header_row)
+
+            if body_part:
+                for row_token in body_part.get("children", []):
+                    cells = row_token.get("children", [])
+                    table_rows.append({
+                        "type": "tableRow",
+                        "content": [
+                            {
+                                "type": "tableCell",
+                                "attrs": {"colspan": 1, "rowspan": 1, "colwidth": None},
+                                "content": [{"type": "paragraph", "content": _inline_tokens_to_tiptap(cell.get("children", []))}],
+                            }
+                            for cell in cells
+                        ],
+                    })
+
+            if table_rows:
+                nodes.append({"type": "table", "content": table_rows})
         elif typ in ("blank_line", "thematic_break"):
             pass
         else:
@@ -116,7 +157,7 @@ def _block_tokens_to_tiptap(tokens: list[dict]) -> list[dict]:
 
 def _markdown_to_tiptap(markdown_text: str) -> str:
     """Parse markdown into a TipTap-compatible doc JSON string."""
-    md = mistune.create_markdown(renderer=None)  # returns token AST
+    md = mistune.create_markdown(renderer=None, plugins=["table"])  # returns token AST
     tokens = md(markdown_text)
     content = _block_tokens_to_tiptap(tokens or [])
     if not content:

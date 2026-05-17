@@ -30,10 +30,10 @@ export function HomePage() {
   })
 
   useEffect(() => {
-    document.title = "Sayan's Technology Blog"
+    document.title = "Tech Sangam — for India"
     const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]')
     if (metaDesc) {
-      metaDesc.content = "Articles on software engineering, architecture, and developer tools by Sayan."
+      metaDesc.content = "Articles on software engineering, architecture, and developer tools — for India."
     }
   }, [])
 

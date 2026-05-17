@@ -17,6 +17,7 @@ from app.api.v1 import (
     admin_contributors,
     admin_templates,
     admin_upload,
+    admin_users,
     articles,
     auth,
     comments,
@@ -138,6 +139,7 @@ app.include_router(admin_articles.router, prefix="/api/admin")
 app.include_router(admin_comments.router, prefix="/api/admin")
 app.include_router(admin_templates.router, prefix="/api/admin")
 app.include_router(admin_contributors.router, prefix="/api/admin")
+app.include_router(admin_users.router, prefix="/api/admin")
 
 
 @app.get("/health", tags=["health"], summary="Health check")

@@ -5,6 +5,10 @@ import Blockquote from '@tiptap/extension-blockquote'
 import Link from '@tiptap/extension-link'
 import Image from '@tiptap/extension-image'
 import Heading from '@tiptap/extension-heading'
+import Table from '@tiptap/extension-table'
+import TableRow from '@tiptap/extension-table-row'
+import TableHeader from '@tiptap/extension-table-header'
+import TableCell from '@tiptap/extension-table-cell'
 import { useMemo } from 'react'
 
 const extensions = [
@@ -14,6 +18,10 @@ const extensions = [
   Link.configure({ openOnClick: false }),
   Image,
   Heading.configure({ levels: [1, 2, 3] }),
+  Table.configure({ resizable: false }),
+  TableRow,
+  TableHeader,
+  TableCell,
 ]
 
 interface ArticleBodyProps {

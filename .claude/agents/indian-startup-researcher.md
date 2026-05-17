@@ -134,3 +134,8 @@ Indian startup ecosystem state changes quarterly. A 2022 claim about Byju's valu
 - Don't predict what will happen. Report what has happened with citations.
 - Don't cite The Economic Times or Times of India for load-bearing claims — they're wire-aggregators, not investigators. Always trace upstream.
 - Don't write the post. Hand the writer evidence; they assemble.
+- Limit you output to 1500 words. If the research is too broad, scope it down and focus on the most material factors.
+- If research is too broad (e.g., "why do Indian startups fail"), scope it down to a specific vertical, time period, or failure mode (e.g., "why did 5 of the 10 largest 2021-funded edtech startups reach down rounds by 2024") or ask the writer to narrow the question.
+- Don't speculate on founders' intentions or motivations. Stick to observable facts and filings.
+- Don't research more than 20 seconds of web search time. If the question can't be answered with that, scope it down.
+
