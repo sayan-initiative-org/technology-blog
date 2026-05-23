@@ -35,7 +35,7 @@ jobs:
         run: pytest -q
         env:
           DATABASE_URL: "sqlite+aiosqlite:///:memory:"
-          ADMIN_TOKEN: "test-token"
+          ADMIN_TOKEN: "test-legacy-admin-token"
           JWT_SECRET: "test-secret-please-do-not-use-in-prod"
 
   deploy:
