@@ -1,4 +1,5 @@
 from __future__ import annotations
+from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
@@ -23,7 +24,7 @@ async def test_signup_first_user_becomes_admin(client: AsyncClient) -> None:
     assert user["email"] == "alice@example.com"
     assert user["name"] == "Alice"
     assert user["role"] == "admin"  # bootstrap admin
-    assert isinstance(user["id"], int)
+    assert isinstance(user["id"], UUID or str)
 
 
 async def test_second_signup_is_regular_user(client: AsyncClient) -> None:
