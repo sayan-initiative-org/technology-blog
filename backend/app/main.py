@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -49,34 +51,39 @@ from app.models import (  # noqa: F401 — ensure models are registered
 logger = logging.getLogger(__name__)
 
 
-def _run_migrations() -> None:
+def _run_migrations_sync() -> None:
     alembic_cfg = AlembicConfig("alembic.ini")
     alembic_command.upgrade(alembic_cfg, "head")
+
+
+async def _run_migrations() -> None:
+    # Alembic's online mode calls asyncio.run() internally, which fails inside a
+    # running event loop. Run it in a thread pool so it gets its own event loop.
+    loop = asyncio.get_running_loop()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        await loop.run_in_executor(pool, _run_migrations_sync)
 
 
 async def _seed_super_admin() -> None:
     """
     Idempotent startup hook: ensure the configured super-admin account exists and
     has role='super_admin'. Creates the account if it doesn't exist yet (using
-    SUPER_ADMIN_PASSWORD); if it does exist, only promotes the role if needed.
+    SUPER_ADMIN_PASSWORD with must_change_password=True so the bootstrap credential
+    is replaced on first login); if it does exist, only promotes the role if needed.
+    Both SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD are required — config validation
+    fails fast at startup if either is missing.
     """
-    if not settings.super_admin_email:
-        return
+    from app.core.security import hash_password
     async with AsyncSessionLocal() as db:
         user = await user_dao.get_by_email(db, settings.super_admin_email)
         if user is None:
-            if not settings.super_admin_password:
-                logger.warning(
-                    "SUPER_ADMIN_EMAIL is set but SUPER_ADMIN_PASSWORD is empty — skipping account creation."
-                )
-                return
-            from app.core.security import hash_password
             user = await user_dao.create(
                 db,
                 email=settings.super_admin_email,
                 name=settings.super_admin_name,
                 password_hash=hash_password(settings.super_admin_password),
                 role="super_admin",
+                must_change_password=True,
             )
             await db.commit()
             logger.info("Created super_admin account for %s.", settings.super_admin_email)
@@ -90,12 +97,16 @@ async def _seed_super_admin() -> None:
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # Apply any pending Alembic migrations before accepting traffic
     try:
-        _run_migrations()
+        await asyncio.wait_for(_run_migrations(), timeout=30)
         logger.info("Database migrations applied.")
     except Exception:
         logger.exception("Failed to apply database migrations — starting anyway.")
 
-    await _seed_super_admin()
+    try:
+        await asyncio.wait_for(_seed_super_admin(), timeout=10)
+    except asyncio.TimeoutError:
+        logger.error("Database seed timed out — is PostgreSQL reachable?")
+        raise RuntimeError("Cannot reach the database at startup")
 
     yield
 

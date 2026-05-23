@@ -75,6 +75,10 @@ async def get_current_user(
     user = await auth_service.get_user_by_id(db, sub)
     if user is None:
         raise _UNAUTHORIZED
+    # TOKEN_VERSION: reject JWTs issued before a password change.
+    # Remove when migrating to an IDP (e.g. Auth0, Cognito).
+    if payload.get("tv", 0) < user.token_version:
+        raise _UNAUTHORIZED
     return user
 
 
@@ -106,6 +110,38 @@ async def require_admin(
 
     user = await auth_service.get_user_by_id(db, sub)
     if user is None:
+        raise _UNAUTHORIZED
+    if user.role not in ("admin", "super_admin"):
+        raise _FORBIDDEN
+    return user
+
+
+async def require_admin_jwt(
+    authorization: str | None = Header(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """
+    Authorize admin/super_admin via JWT only (no legacy static token).
+    Used for self-service account operations where the caller identity must
+    be a real DB-backed user (e.g. password change).
+    """
+    token = _extract_bearer(authorization)
+
+    try:
+        payload = decode_access_token(token)
+    except JWTError:
+        raise _UNAUTHORIZED
+
+    sub = payload.get("sub")
+    if not isinstance(sub, str) or not sub:
+        raise _UNAUTHORIZED
+
+    user = await auth_service.get_user_by_id(db, sub)
+    if user is None:
+        raise _UNAUTHORIZED
+    # TOKEN_VERSION: reject stale JWTs after a password change.
+    # Remove when migrating to an IDP.
+    if payload.get("tv", 0) < user.token_version:
         raise _UNAUTHORIZED
     if user.role not in ("admin", "super_admin"):
         raise _FORBIDDEN

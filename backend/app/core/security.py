@@ -48,7 +48,7 @@ def generate_temp_password() -> str:
 
 # ── JWT issue / verify ────────────────────────────────────────────────────────
 def create_access_token(
-    *, user_id: str, role: str, must_change_password: bool = False
+    *, user_id: str, role: str, must_change_password: bool = False, token_version: int = 0
 ) -> str:
     """Issue a signed JWT for the given user. Expiry is configured via settings."""
     now = datetime.now(timezone.utc)
@@ -57,6 +57,9 @@ def create_access_token(
         "sub": str(user_id),
         "role": role,
         "mcp": must_change_password,
+        # TOKEN_VERSION: tv claim enables session invalidation on password change.
+        # Remove tv param + claim when migrating to an IDP (e.g. Auth0, Cognito).
+        "tv": token_version,
         "iat": int(now.timestamp()),
         "exp": int(expire.timestamp()),
     }

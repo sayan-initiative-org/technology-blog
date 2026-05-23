@@ -3,7 +3,7 @@ from __future__ import annotations
 import secrets
 from pathlib import Path
 
-from pydantic import ConfigDict
+from pydantic import ConfigDict, field_validator
 from pydantic_settings import BaseSettings
 
 # Resolve .env relative to this file so it is found regardless of the
@@ -23,9 +23,17 @@ class Settings(BaseSettings):
     jwt_expires_minutes: int = 60 * 24 * 7  # 7 days
 
     # Contributor onboarding
-    super_admin_email: str = ""  # SUPER_ADMIN_EMAIL env var — singleton editor
+    super_admin_email: str  # required — SUPER_ADMIN_EMAIL env var
     super_admin_name: str = "Super Admin"
-    super_admin_password: str = ""  # SUPER_ADMIN_PASSWORD — seeded on first boot
+    super_admin_password: str  # required — SUPER_ADMIN_PASSWORD, one-time bootstrap credential
+
+    @field_validator("super_admin_email", "super_admin_password")
+    @classmethod
+    def _must_not_be_empty(cls, v: str, info: object) -> str:
+        if not v.strip():
+            field = getattr(info, "field_name", "field")
+            raise ValueError(f"{field} must not be empty — set the env var before starting")
+        return v
 
     # Set DEV_MODE=true locally to skip cloud-storage checks and use local disk.
     dev_mode: bool = False
