@@ -51,7 +51,7 @@ async def signup(
         raise ConflictError("Email already registered") from exc
 
     logger.info("User signed up: user_id=%s role=%s", user.id, role)
-    token = create_access_token(user_id=user.id, role=user.role)
+    token = create_access_token(user_id=user.id, role=user.role, token_version=user.token_version)
     return user, token
 
 
@@ -86,6 +86,7 @@ async def login(
         user_id=user.id,
         role=user.role,
         must_change_password=user.must_change_password,
+        token_version=user.token_version,
     )
     return user, token
 
