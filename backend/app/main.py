@@ -58,25 +58,22 @@ async def _seed_super_admin() -> None:
     """
     Idempotent startup hook: ensure the configured super-admin account exists and
     has role='super_admin'. Creates the account if it doesn't exist yet (using
-    SUPER_ADMIN_PASSWORD); if it does exist, only promotes the role if needed.
+    SUPER_ADMIN_PASSWORD with must_change_password=True so the bootstrap credential
+    is replaced on first login); if it does exist, only promotes the role if needed.
+    Both SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD are required — config validation
+    fails fast at startup if either is missing.
     """
-    if not settings.super_admin_email:
-        return
+    from app.core.security import hash_password
     async with AsyncSessionLocal() as db:
         user = await user_dao.get_by_email(db, settings.super_admin_email)
         if user is None:
-            if not settings.super_admin_password:
-                logger.warning(
-                    "SUPER_ADMIN_EMAIL is set but SUPER_ADMIN_PASSWORD is empty — skipping account creation."
-                )
-                return
-            from app.core.security import hash_password
             user = await user_dao.create(
                 db,
                 email=settings.super_admin_email,
                 name=settings.super_admin_name,
                 password_hash=hash_password(settings.super_admin_password),
                 role="super_admin",
+                must_change_password=True,
             )
             await db.commit()
             logger.info("Created super_admin account for %s.", settings.super_admin_email)
