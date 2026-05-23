@@ -14,29 +14,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml ./
-RUN pip install --prefix=/install --upgrade pip \
-    && pip install --prefix=/install \
-        "fastapi>=0.115.0" \
-        "uvicorn[standard]>=0.30.0" \
-        "sqlalchemy>=2.0.0" \
-        "asyncpg>=0.29.0" \
-        "greenlet>=3.0.0" \
-        "alembic>=1.13.0" \
-        "pydantic>=2.7.0" \
-        "pydantic-settings>=2.3.0" \
-        "python-multipart>=0.0.9" \
-        "python-docx>=1.1.0" \
-        "pypdf>=4.3.0" \
-        "httpx>=0.27.0" \
-        "slowapi>=0.1.9" \
-        "passlib[bcrypt]>=1.7.4" \
-        "python-jose[cryptography]>=3.3.0" \
-        "bleach>=6.1.0" \
-        "anyio>=4.4.0" \
-        "email-validator>=2.1.0" \
-        "mistune>=3.0.0" \
-        "boto3>=1.34.0" \
-        "botocore>=1.34.0"
+RUN python -m pip install --upgrade pip \
+    && python -m pip install --prefix=/install .
 
 
 FROM python:3.11-slim AS runtime
