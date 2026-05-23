@@ -93,7 +93,7 @@ def configure_logging() -> None:
         handlers.append(json_handler)
 
     if settings.log_console:
-        console_handler = logging.StreamHandler(sys.stderr)
+        console_handler = logging.StreamHandler(sys.stdout)
         console_handler.setFormatter(_ConsoleFormatter())
         handlers.append(console_handler)
 

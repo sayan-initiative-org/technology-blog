@@ -3,36 +3,37 @@ from __future__ import annotations
 import json
 import logging
 import re
-import unicodedata
+import tempfile
 from pathlib import Path
 import mistune
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.extraction import ExtractionService
-from app.core.storage import delete_upload, save_upload
 from app.dao import article_dao
 from app.models.article import Article
 from app.services.exceptions import ExtractionFailed, InvalidFile
 
 logger = logging.getLogger(__name__)
 
-_MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB
-_ALLOWED_EXTENSIONS = {".pdf", ".docx", ".md"}
 
-# Magic bytes
+def _slugify(title: str) -> str:
+    slug = re.sub(r"[^\w\s-]", "", title.lower())
+    slug = re.sub(r"[\s_]+", "-", slug).strip("-")
+    return slug[:80] or "article"
+
+
+async def _ensure_unique_slug(db: AsyncSession, base: str) -> str:
+    slug = base
+    suffix = 1
+    while await article_dao.check_slug_exists(db, slug):
+        slug = f"{base}-{suffix}"
+        suffix += 1
+    return slug
+
+
 _PDF_MAGIC = b"%PDF"
 _DOCX_MAGIC = b"PK\x03\x04"  # ZIP/DOCX
-
-
-def _slugify(text: str) -> str:
-    """Convert a string to a URL-safe slug."""
-    text = unicodedata.normalize("NFKD", text)
-    text = text.encode("ascii", "ignore").decode("ascii")
-    text = text.lower()
-    text = re.sub(r"[^\w\s-]", "", text)
-    text = re.sub(r"[\s_-]+", "-", text)
-    text = text.strip("-")
-    return text or "untitled"
 
 
 def _paragraphs_to_tiptap(title: str, paragraphs: list[str]) -> str:
@@ -159,7 +160,6 @@ def _block_tokens_to_tiptap(tokens: list[dict]) -> list[dict]:
 
 
 def _markdown_to_tiptap(markdown_text: str) -> str:
-    """Parse markdown into a TipTap-compatible doc JSON string."""
     md = mistune.create_markdown(renderer=None, plugins=["table"])  # returns token AST
     tokens = md(markdown_text)
     content = _block_tokens_to_tiptap(tokens or [])
@@ -168,32 +168,21 @@ def _markdown_to_tiptap(markdown_text: str) -> str:
     return json.dumps({"type": "doc", "content": content})
 
 
-async def _ensure_unique_slug(db: AsyncSession, base_slug: str) -> str:
-    candidate = base_slug
-    counter = 1
-    while True:
-        exists = await article_dao.check_slug_exists(db, candidate)
-        if not exists:
-            return candidate
-        candidate = f"{base_slug}-{counter}"
-        counter += 1
-
-
 async def process_upload(
     db: AsyncSession,
     content: bytes,
     ext: str,
     original_filename: str,
     extraction_service: ExtractionService,
-) -> int:
+    author_id: str | None = None,
+) -> dict[str, str]:
     """
-    Validates magic bytes, saves file, extracts content, creates a draft Article.
-    Returns the new draft article ID.
+    Validates magic bytes, extracts content from an in-memory temp file, creates a
+    draft Article record in the DB, and returns ``{"draft_id": "<uuid>"}``.
     Raises InvalidFile or ExtractionFailed on error.
     """
     logger.info("Processing upload: filename=%s ext=%s size=%d", original_filename, ext, len(content))
 
-    # Magic bytes check
     if ext == ".pdf" and not content.startswith(_PDF_MAGIC):
         logger.warning("Magic bytes mismatch for PDF: filename=%s", original_filename)
         raise InvalidFile(code="invalid_format", message="Invalid file format")
@@ -207,38 +196,37 @@ async def process_upload(
             logger.warning("UTF-8 decode failure for markdown: filename=%s", original_filename)
             raise InvalidFile(code="invalid_format", message="Invalid markdown file encoding")
 
-    # Save to uploads directory with UUID filename
-    saved_path = await save_upload(content, ext)
-    logger.debug("Saved upload: path=%s", saved_path)
+    with tempfile.NamedTemporaryFile(suffix=ext, delete=True) as tmp:
+        tmp.write(content)
+        tmp.flush()
+        tmp_path = Path(tmp.name)
+        try:
+            extracted = await extraction_service.extract(tmp_path, original_filename)
+        except Exception as exc:
+            logger.exception("Extraction failed: filename=%s", original_filename)
+            raise ExtractionFailed("Could not extract content from file") from exc
 
-    # Extract content via ExtractionService
-    try:
-        extracted = await extraction_service.extract(saved_path, original_filename)
-    except Exception as exc:
-        logger.exception("Extraction failed: filename=%s path=%s", original_filename, saved_path)
-        await delete_upload(saved_path)
-        raise ExtractionFailed("Could not extract content from file") from exc
-
-    # Derive title: extracted title or fallback to original filename stem
     title = extracted.title or Path(original_filename).stem
-
-    base_slug = _slugify(title)
-    slug = await _ensure_unique_slug(db, base_slug)
 
     if extracted.raw_markdown is not None:
         body_json = _markdown_to_tiptap(extracted.raw_markdown)
     else:
         body_json = _paragraphs_to_tiptap(title, extracted.body_paragraphs)
 
+    base_slug = _slugify(title)
+    slug = await _ensure_unique_slug(db, base_slug)
+
     article = Article(
         slug=slug,
         title=title,
-        summary=None,
         body_json=body_json,
         status="draft",
-        source_filename=original_filename,
-        source_file_path=str(saved_path),
+        author_id=author_id,
     )
-    await article_dao.save(db, article)
+    db.add(article)
+    await db.flush()
+    await db.refresh(article)
+    await db.commit()
 
-    return article.id
+    logger.info("Draft article created: id=%s slug=%s", article.id, article.slug)
+    return {"draft_id": str(article.id)}

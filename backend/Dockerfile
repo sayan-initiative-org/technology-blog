@@ -44,7 +44,10 @@ FROM python:3.11-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
-    PORT=8000
+    PORT=8000 \
+    LOG_LEVEL=ERROR \
+    LOG_JSON=true \
+    LOG_CONSOLE=false
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl libpq5 \
@@ -59,9 +62,8 @@ COPY app/ ./app/
 COPY alembic/ ./alembic/
 COPY alembic.ini ./
 COPY templates/ ./templates/
-COPY scripts/ ./scripts/
 
-RUN mkdir -p /data/uploads && chown -R app:app /app /data
+RUN chown -R app:app /app
 
 USER app
 

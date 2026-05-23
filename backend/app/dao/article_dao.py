@@ -14,7 +14,7 @@ from app.models.user import User
 async def get_published_by_slug(db: AsyncSession, slug: str) -> Article | None:
     result = await db.execute(
         select(Article)
-        .where(Article.slug == slug, Article.status == "published")
+        .where(Article.slug == slug, Article.status == "published", Article.deleted_at.is_(None))
         .options(selectinload(Article.quarter))
     )
     return result.scalar_one_or_none()
@@ -32,7 +32,7 @@ async def get_by_id(db: AsyncSession, article_id: str) -> Article | None:
 async def get_by_ids(db: AsyncSession, ids: list[str]) -> list[Article]:
     result = await db.execute(
         select(Article)
-        .where(Article.id.in_(ids), Article.status == "published")
+        .where(Article.id.in_(ids), Article.status == "published", Article.deleted_at.is_(None))
         .options(selectinload(Article.quarter))
     )
     return list(result.scalars().all())
@@ -41,7 +41,7 @@ async def get_by_ids(db: AsyncSession, ids: list[str]) -> list[Article]:
 async def get_published_ordered_by_date(db: AsyncSession, limit: int) -> list[Article]:
     result = await db.execute(
         select(Article)
-        .where(Article.status == "published")
+        .where(Article.status == "published", Article.deleted_at.is_(None))
         .order_by(Article.published_at.desc())
         .limit(limit)
         .options(selectinload(Article.quarter))
@@ -52,7 +52,7 @@ async def get_published_ordered_by_date(db: AsyncSession, limit: int) -> list[Ar
 async def get_published_ordered_by_reactions(db: AsyncSession, limit: int) -> list[Article]:
     result = await db.execute(
         select(Article)
-        .where(Article.status == "published")
+        .where(Article.status == "published", Article.deleted_at.is_(None))
         .order_by(Article.reaction_count.desc())
         .limit(limit)
         .options(selectinload(Article.quarter))
@@ -63,7 +63,7 @@ async def get_published_ordered_by_reactions(db: AsyncSession, limit: int) -> li
 async def get_curated(db: AsyncSession, limit: int) -> list[Article]:
     result = await db.execute(
         select(Article)
-        .where(Article.status == "published", Article.is_curated_pick == True)  # noqa: E712
+        .where(Article.status == "published", Article.is_curated_pick == True, Article.deleted_at.is_(None))  # noqa: E712
         .order_by(Article.published_at.desc())
         .limit(limit)
         .options(selectinload(Article.quarter))
@@ -74,7 +74,7 @@ async def get_curated(db: AsyncSession, limit: int) -> list[Article]:
 async def get_all_published(db: AsyncSession) -> list[Article]:
     result = await db.execute(
         select(Article)
-        .where(Article.status == "published")
+        .where(Article.status == "published", Article.deleted_at.is_(None))
         .order_by(Article.published_at.desc())
         .options(selectinload(Article.quarter))
     )
