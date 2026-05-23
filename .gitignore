@@ -19,9 +19,14 @@ blogs/templates/
 blogs/news-updates/
 blogs/press-releases/
 blogs/white-papers/
+blogs/indian-startup-researcher/
+blogs/blogpost-researcher-writer/
 
 # Documents
 docs/
+docs/deployment/
+docs/architecture/
+docs/requirements/
 
 # Secrets — keep .env files local-only
 backend/.env

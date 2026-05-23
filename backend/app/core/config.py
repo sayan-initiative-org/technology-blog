@@ -1,9 +1,14 @@
 from __future__ import annotations
 
 import secrets
+from pathlib import Path
 
 from pydantic import ConfigDict
 from pydantic_settings import BaseSettings
+
+# Resolve .env relative to this file so it is found regardless of the
+# working directory the process was started from.
+_ENV_FILE = Path(__file__).parent.parent.parent / ".env"
 
 
 class Settings(BaseSettings):
@@ -22,7 +27,18 @@ class Settings(BaseSettings):
     super_admin_name: str = "Super Admin"
     super_admin_password: str = ""  # SUPER_ADMIN_PASSWORD — seeded on first boot
 
-    model_config = ConfigDict(env_file=".env")
+    # Set DEV_MODE=true locally to skip cloud-storage checks and use local disk.
+    dev_mode: bool = False
+
+    # Logging
+    # LOG_LEVEL: DEBUG | TRACE | INFO | WARNING | ERROR | CRITICAL  (default INFO)
+    log_level: str = "INFO"
+    # LOG_JSON=true  → emit newline-delimited JSON to stdout (production default)
+    log_json: bool = True
+    # LOG_CONSOLE=true → emit coloured human-readable lines to stderr (dev default)
+    log_console: bool = False
+
+    model_config = ConfigDict(env_file=str(_ENV_FILE), env_file_encoding="utf-8")
 
 
 settings = Settings()

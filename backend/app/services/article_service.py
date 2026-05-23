@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections import defaultdict
 from datetime import datetime, timezone
+
+logger = logging.getLogger(__name__)
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -113,6 +116,7 @@ async def admin_update(
         if article_ts.tzinfo is None:
             article_ts = article_ts.replace(tzinfo=timezone.utc)
         if payload_ts < article_ts:
+            logger.warning("Conflict on article update: article_id=%s", article_id)
             raise ConflictError("Content was updated elsewhere")
 
     if payload.title is not None:
@@ -153,6 +157,7 @@ async def admin_publish(db: AsyncSession, article_id: str) -> Article:
         raise ValidationError("title and summary are required before publishing")
 
     now_utc = datetime.now(tz=timezone.utc)
+    logger.info("Article published: article_id=%s slug=%s", article_id, article.slug)
     article.status = "published"
     article.published_at = now_utc
 
@@ -192,6 +197,7 @@ async def admin_unpublish(db: AsyncSession, article_id: str) -> Article:
     if article is None:
         raise ArticleNotFound(article_id)
 
+    logger.info("Article unpublished: article_id=%s", article_id)
     article.status = "draft"
     article.published_at = None
     await db.flush()
@@ -216,6 +222,7 @@ async def admin_soft_delete(db: AsyncSession, article_id: str) -> Article:
     if article is None:
         raise ArticleNotFound(article_id)
 
+    logger.info("Article soft-deleted: article_id=%s slug=%s", article_id, article.slug)
     await article_dao.soft_delete(db, article)
     refreshed = await _get_including_deleted(db, article_id)
     assert refreshed is not None
@@ -228,6 +235,7 @@ async def admin_hard_delete(db: AsyncSession, article_id: str) -> str:
         raise ArticleNotFound(article_id)
     if article.deleted_at is None:
         raise ValidationError("Only soft-deleted articles can be permanently deleted")
+    logger.info("Article hard-deleted: article_id=%s", article_id)
     await article_dao.hard_delete(db, article)
     return article_id
 
@@ -237,6 +245,7 @@ async def admin_restore(db: AsyncSession, article_id: str) -> Article:
     if article is None:
         raise ArticleNotFound(article_id)
 
+    logger.info("Article restored: article_id=%s slug=%s", article_id, article.slug)
     await article_dao.restore(db, article)
     refreshed = await _get_including_deleted(db, article_id)
     assert refreshed is not None

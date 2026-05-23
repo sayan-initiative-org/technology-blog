@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+logger = logging.getLogger(__name__)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db
@@ -56,6 +60,7 @@ async def _do_approve_comment(comment_id: str, db: AsyncSession) -> CommentAdmin
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "not_found", "message": "Comment not found"},
         )
+    logger.info("Comment approved: comment_id=%s", comment_id)
     return to_admin_comment_schema(comment)
 
 
@@ -67,6 +72,7 @@ async def _do_hide_comment(comment_id: str, db: AsyncSession) -> CommentAdminSch
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "not_found", "message": "Comment not found"},
         )
+    logger.info("Comment hidden: comment_id=%s", comment_id)
     return to_admin_comment_schema(comment)
 
 
@@ -147,6 +153,7 @@ async def admin_delete_comment(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "not_found", "message": "Comment not found"},
         )
+    logger.info("Comment deleted: comment_id=%s", comment_id)
     return to_admin_comment_schema(comment)
 
 

@@ -11,7 +11,7 @@ import type {
   Comment,
 } from '@/types/api'
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:9010/api' : '/api')
+const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
 
 export class ApiError extends Error {
   constructor(

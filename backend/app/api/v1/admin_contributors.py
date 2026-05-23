@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
+
+logger = logging.getLogger(__name__)
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -130,6 +133,7 @@ async def approve_application(
     await contributor_application_dao.approve(db, app)
     await db.commit()
 
+    logger.info("Contributor application approved: app_id=%s user_id=%s email=%s", app_id, user.id, app.email)
     return ApproveResponse(
         message="Contributor account created. Share the temp_password out-of-band.",
         temp_password=plain_temp,
@@ -163,6 +167,7 @@ async def reject_application(
     await contributor_application_dao.reject(db, app)
     await db.commit()
 
+    logger.info("Contributor application rejected: app_id=%s email=%s", app_id, app.email)
     return RejectResponse(message="Application rejected.")
 
 
@@ -206,6 +211,7 @@ async def regenerate_temp_password(
     )
     await db.commit()
 
+    logger.info("Temp password regenerated: app_id=%s user_id=%s", app_id, user.id)
     return ApproveResponse(
         message="New temp password generated. Share out-of-band.",
         temp_password=plain_temp,
@@ -263,13 +269,15 @@ async def delete_contributor(
             detail={"code": "not_found", "message": "Contributor not found"},
         )
 
-    # Synchronously unpublish all published articles before deleting the user
     articles = await get_contributor_articles(db, user_id)
+    unpublished = 0
     for article in articles:
         if article.status == "published":
             article.status = "draft"
             article.published_at = None
             await save_article(db, article)
+            unpublished += 1
 
     await db.delete(user)
     await db.commit()
+    logger.info("Contributor deleted: user_id=%s unpublished_articles=%d", user_id, unpublished)

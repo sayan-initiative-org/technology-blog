@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
+
+logger = logging.getLogger(__name__)
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Annotated
@@ -113,6 +116,7 @@ async def create_contributor_article(
     await db.flush()
     await db.refresh(article)
     await db.commit()
+    logger.info("Contributor draft created: article_id=%s user_id=%s", article.id, current_user.id)
     return ContributorArticleSchema.model_validate(article)
 
 
@@ -193,6 +197,7 @@ async def delete_contributor_article(
 
     await article_dao.hard_delete(db, article)
     await db.commit()
+    logger.info("Contributor draft deleted: article_id=%s user_id=%s", article_id, current_user.id)
 
 
 @router.post(
@@ -252,6 +257,7 @@ async def submit_article(
     await article_dao.save(db, article)
     await db.commit()
     await db.refresh(article)
+    logger.info("Article submitted for review: article_id=%s user_id=%s", article_id, current_user.id)
     return ContributorArticleSchema.model_validate(article)
 
 
@@ -281,4 +287,5 @@ async def withdraw_article(
     await article_dao.save(db, article)
     await db.commit()
     await db.refresh(article)
+    logger.info("Article withdrawn: article_id=%s user_id=%s", article_id, current_user.id)
     return ContributorArticleSchema.model_validate(article)
