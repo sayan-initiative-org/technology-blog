@@ -11,7 +11,7 @@ import type {
   Comment,
 } from '@/types/api'
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9010/api'
 
 export class ApiError extends Error {
   constructor(
@@ -454,6 +454,18 @@ export async function contributorUpdatePassword(
   token: string,
 ): Promise<AuthResponse> {
   return request<AuthResponse>('/auth/contributor/update-password', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  })
+}
+
+export async function updatePassword(
+  currentPassword: string,
+  newPassword: string,
+  token: string,
+): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/update-password', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),

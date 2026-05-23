@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db
-from app.dependencies import get_current_user, require_contributor, require_contributor_or_change_password
+from app.core.rate_limit import limiter
+from app.dependencies import get_current_user, require_admin_jwt, require_contributor, require_contributor_or_change_password
 from app.models.user import User
 from app.schemas.auth import (
     AuthResponse,
@@ -126,6 +127,46 @@ async def me(current: User = Depends(get_current_user)) -> UserSchema:
 )
 async def logout(_current: User = Depends(get_current_user)) -> LogoutResponse:
     return LogoutResponse(success=True)
+
+
+@router.post(
+    "/update-password",
+    response_model=AuthResponse,
+    summary="Voluntary password change for admin/super_admin",
+    description=(
+        "Verifies the caller's current password before setting a new one. "
+        "Increments token_version so all other active sessions are invalidated. "
+        "Issues a fresh JWT. Requires role admin or super_admin."
+    ),
+    responses={
+        200: {"description": "Password updated, new token issued"},
+        400: {"description": "Wrong current password or same password submitted"},
+        401: {"description": "Invalid, missing, or stale token"},
+        403: {"description": "Role not admin or super_admin"},
+        429: {"description": "Rate limit exceeded (5 attempts per 15 min)"},
+    },
+)
+@limiter.limit("5/15minute")
+async def update_password(
+    request: Request,
+    payload: UpdatePasswordRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_admin_jwt),
+) -> AuthResponse:
+    try:
+        user, token = await auth_service.update_admin_password(
+            db,
+            user=current_user,
+            current_password=payload.current_password,
+            new_password=payload.new_password,
+        )
+    except ValidationError as exc:
+        code = "same_password" if "differ" in str(exc) else "wrong_password"
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": code, "message": str(exc)},
+        )
+    return _to_auth_response(user, token)
 
 
 @router.post(

@@ -60,9 +60,14 @@ async def update_password(
     password_hash: str,
     must_change_password: bool = False,
     temp_password_expires_at: datetime | None = None,
+    bump_token_version: bool = False,
 ) -> User:
     user.password_hash = password_hash
     user.must_change_password = must_change_password
     user.temp_password_expires_at = temp_password_expires_at
+    # TOKEN_VERSION: increment invalidates all JWTs issued before this change.
+    # Remove bump_token_version param when migrating to an IDP.
+    if bump_token_version:
+        user.token_version += 1
     await db.flush()
     return user

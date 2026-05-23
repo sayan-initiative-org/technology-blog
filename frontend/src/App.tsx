@@ -19,6 +19,7 @@ import { AdminModerationPage } from '@/routes/admin/AdminModerationPage'
 import { AdminApplicantsPage } from '@/routes/admin/AdminApplicantsPage'
 import { AdminSubmissionsPage } from '@/routes/admin/AdminSubmissionsPage'
 import { AdminUsersPage } from '@/routes/admin/AdminUsersPage'
+import { ProfilePage } from '@/routes/ProfilePage'
 import { ContributorLayout } from '@/routes/contributor/ContributorLayout'
 import { ContributorChangePasswordPage } from '@/routes/contributor/ContributorChangePasswordPage'
 import { ContributorDashboardPage } from '@/routes/contributor/ContributorDashboardPage'
@@ -70,6 +71,14 @@ export function App() {
           element={
             <PublicLayout>
               <SearchPage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <PublicLayout>
+              <ProfilePage />
             </PublicLayout>
           }
         />
