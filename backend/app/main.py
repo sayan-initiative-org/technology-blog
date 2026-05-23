@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -49,9 +51,17 @@ from app.models import (  # noqa: F401 — ensure models are registered
 logger = logging.getLogger(__name__)
 
 
-def _run_migrations() -> None:
+def _run_migrations_sync() -> None:
     alembic_cfg = AlembicConfig("alembic.ini")
     alembic_command.upgrade(alembic_cfg, "head")
+
+
+async def _run_migrations() -> None:
+    # Alembic's online mode calls asyncio.run() internally, which fails inside a
+    # running event loop. Run it in a thread pool so it gets its own event loop.
+    loop = asyncio.get_running_loop()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        await loop.run_in_executor(pool, _run_migrations_sync)
 
 
 async def _seed_super_admin() -> None:
@@ -87,12 +97,16 @@ async def _seed_super_admin() -> None:
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # Apply any pending Alembic migrations before accepting traffic
     try:
-        _run_migrations()
+        await asyncio.wait_for(_run_migrations(), timeout=30)
         logger.info("Database migrations applied.")
     except Exception:
         logger.exception("Failed to apply database migrations — starting anyway.")
 
-    await _seed_super_admin()
+    try:
+        await asyncio.wait_for(_seed_super_admin(), timeout=10)
+    except asyncio.TimeoutError:
+        logger.error("Database seed timed out — is PostgreSQL reachable?")
+        raise RuntimeError("Cannot reach the database at startup")
 
     yield
 

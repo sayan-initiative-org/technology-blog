@@ -107,6 +107,9 @@ export function UserMenu() {
                     <DropdownMenuShortcut>⌘⇧A</DropdownMenuShortcut>
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/settings">Settings</Link>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </>
             )}

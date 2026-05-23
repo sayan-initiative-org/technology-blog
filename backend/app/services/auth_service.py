@@ -147,5 +147,43 @@ async def update_contributor_password(
     return user, token
 
 
+async def update_admin_password(
+    db: AsyncSession, *, user: User, current_password: str, new_password: str
+) -> tuple[User, str]:
+    """
+    Voluntary password change for admin/super_admin. Verifies current password,
+    rejects same-password submissions, increments token_version to invalidate
+    all other active sessions.
+
+    Raises:
+        ValidationError: current password is wrong or new password equals current.
+    """
+    if not verify_password(current_password, user.password_hash):
+        logger.warning("Password update rejected: wrong current password user_id=%s", user.id)
+        raise ValidationError("Current password is incorrect")
+
+    if verify_password(new_password, user.password_hash):
+        logger.warning("Password update rejected: same as current user_id=%s", user.id)
+        raise ValidationError("New password must differ from the current password")
+
+    user = await user_dao.update_password(
+        db,
+        user,
+        password_hash=hash_password(new_password),
+        must_change_password=False,
+        temp_password_expires_at=None,
+        bump_token_version=True,
+    )
+    logger.info("Admin password updated: user_id=%s", user.id)
+    # TOKEN_VERSION: pass updated token_version so the new JWT carries the incremented tv claim.
+    token = create_access_token(
+        user_id=user.id,
+        role=user.role,
+        must_change_password=False,
+        token_version=user.token_version,
+    )
+    return user, token
+
+
 async def get_user_by_id(db: AsyncSession, user_id: str) -> User | None:
     return await user_dao.get_by_id(db, user_id)
