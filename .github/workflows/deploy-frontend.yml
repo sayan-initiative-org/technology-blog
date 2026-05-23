@@ -34,12 +34,6 @@ jobs:
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
-      - name: Check secrets
-        run: |
-          if [ -z "$CF_TOKEN" ]; then echo "CLOUDFLARE_API_TOKEN is EMPTY"; else echo "CLOUDFLARE_API_TOKEN is SET"; fi
-        env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-
       - name: Publish to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         env:
@@ -48,4 +42,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy frontend/dist --project-name=techsangam --branch=main
+          command: pages deploy dist --project-name=techsangam --branch=main
