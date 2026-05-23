@@ -13,6 +13,8 @@ os.environ.setdefault("DATABASE_URL", f"sqlite+aiosqlite:///{_TMP_DB.name}")
 os.environ.setdefault("ADMIN_TOKEN", "test-legacy-admin-token")
 os.environ.setdefault("JWT_SECRET", "test-jwt-secret-do-not-use-in-prod")
 os.environ.setdefault("CORS_ORIGINS", '["http://testserver"]')
+os.environ.setdefault("SUPER_ADMIN_EMAIL", "ci-admin@example.com")
+os.environ.setdefault("SUPER_ADMIN_PASSWORD", "ci-test-password-not-for-prod")
 
 import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402

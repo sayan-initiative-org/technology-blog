@@ -37,6 +37,8 @@ jobs:
           DATABASE_URL: "sqlite+aiosqlite:///:memory:"
           ADMIN_TOKEN: "test-legacy-admin-token"
           JWT_SECRET: "test-secret-please-do-not-use-in-prod"
+          SUPER_ADMIN_EMAIL: "ci-admin@example.com"
+          SUPER_ADMIN_PASSWORD: "ci-test-password-not-for-prod"
 
   deploy:
     needs: test
