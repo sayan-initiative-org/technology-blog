@@ -97,7 +97,8 @@ Before answering, classify the user's intent and route to the matching skill or 
 | Review frontend PR or branch                                   | `/pr-review-frontend`          |
 | Write blog content / evaluate / humanize a draft               | `/blogpost-researcher-writer`             |
 | Build a Jupyter notebook / agentic-AI demo                     | `/jupyter-notebook-writer`     |
-| Write/extend tests (pytest, Vitest)                            | Agent → `test-engineer`        |
+| Write E2E UI tests, Playwright automation, screen recording    | Agent → `test-engineer`        |
+| Write expert pytest for backend (endpoints, services, schemas) | Agent → `pytest-engineer`      |
 | Sync TS types with FastAPI OpenAPI                             | Agent → `api-contract-syncer`  |
 | Cost projection for infra                                      | Agent → `cost-calculator`      |
 | Write Dockerfile / fly.toml / GH Actions                       | Agent → `deployment-config-writer` |

@@ -22,7 +22,8 @@ This directory configures Claude Code for this project: **React + Shadcn fronten
     ├── backend-engineer.md          # general backend implementer
     ├── frontend-engineer.md         # general frontend implementer
     ├── openrouter-integration.md    # OpenRouter client specialist
-    ├── test-engineer.md             # pytest + Vitest tests
+    ├── test-engineer.md             # UI automation — Playwright E2E, recording, POM, HTML reports
+    ├── pytest-engineer.md           # expert pytest for backend — consent gate before writing
     ├── api-contract-syncer.md       # keep FE/BE types in sync
     ├── cost-calculator.md           # live-pricing monthly infra cost projections
     └── deployment-config-writer.md  # Dockerfiles, fly.toml, CI workflows, runbooks
@@ -85,7 +86,7 @@ User intent                                        → Invoke
 1. `/business-analyst` to document the story if not already in `product-requirement/`
 2. `/backend-code-generator` for the handler & schema
 3. Delegate to `openrouter-integration` agent for the client changes
-4. Delegate to `test-engineer` agent for retry/fallback tests
+4. Delegate to `pytest-engineer` agent for retry/fallback backend tests
 5. `/pr-review-backend`
 
 **Touching an unfamiliar module:**
