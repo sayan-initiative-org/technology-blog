@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import NamedTuple
 
 from sqlalchemy import func, select
@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.article import Article, Quarter
+from app.models.reaction import Reaction
 from app.models.user import User
 
 
@@ -54,6 +55,28 @@ async def get_published_ordered_by_reactions(db: AsyncSession, limit: int) -> li
         select(Article)
         .where(Article.status == "published", Article.deleted_at.is_(None))
         .order_by(Article.reaction_count.desc())
+        .limit(limit)
+        .options(selectinload(Article.quarter))
+    )
+    return list(result.scalars().all())
+
+
+async def get_published_ordered_by_windowed_reactions(
+    db: AsyncSession, threshold: int, window_days: int, limit: int
+) -> list[Article]:
+    cutoff = datetime.now(tz=timezone.utc) - timedelta(days=window_days)
+    windowed_count = (
+        select(Reaction.article_id, func.count(Reaction.id).label("wcount"))
+        .where(Reaction.created_at >= cutoff)
+        .group_by(Reaction.article_id)
+        .having(func.count(Reaction.id) >= threshold)
+        .subquery()
+    )
+    result = await db.execute(
+        select(Article)
+        .join(windowed_count, Article.id == windowed_count.c.article_id)
+        .where(Article.status == "published", Article.deleted_at.is_(None))
+        .order_by(windowed_count.c.wcount.desc(), Article.published_at.desc())
         .limit(limit)
         .options(selectinload(Article.quarter))
     )

@@ -644,3 +644,25 @@ export async function adminDeleteUser(userId: string): Promise<void> {
     headers: adminHeaders(),
   })
 }
+
+export interface HomepageConfig {
+  threshold: number
+  window_days: number
+  max_articles: number
+}
+
+export async function adminGetHomepageConfig(): Promise<HomepageConfig> {
+  return request<HomepageConfig>('/admin/site-config/homepage', {
+    headers: adminHeaders(),
+  })
+}
+
+export async function adminUpdateHomepageConfig(
+  patch: Partial<HomepageConfig>,
+): Promise<HomepageConfig> {
+  return request<HomepageConfig>('/admin/site-config/homepage', {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+    headers: adminHeaders(),
+  })
+}

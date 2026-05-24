@@ -19,6 +19,7 @@ import { AdminModerationPage } from '@/routes/admin/AdminModerationPage'
 import { AdminApplicantsPage } from '@/routes/admin/AdminApplicantsPage'
 import { AdminSubmissionsPage } from '@/routes/admin/AdminSubmissionsPage'
 import { AdminUsersPage } from '@/routes/admin/AdminUsersPage'
+import { AdminSiteSettingsPage } from '@/routes/admin/AdminSiteSettingsPage'
 import { ProfilePage } from '@/routes/ProfilePage'
 import { ContributorLayout } from '@/routes/contributor/ContributorLayout'
 import { ContributorChangePasswordPage } from '@/routes/contributor/ContributorChangePasswordPage'
@@ -95,6 +96,7 @@ export function App() {
           <Route path="applicants" element={<AdminApplicantsPage />} />
           <Route path="submissions" element={<AdminSubmissionsPage />} />
           <Route path="users" element={<AdminUsersPage />} />
+          <Route path="settings" element={<AdminSiteSettingsPage />} />
         </Route>
         <Route path="/contributor" element={<ContributorLayout />}>
           <Route index element={<ContributorDashboardPage />} />

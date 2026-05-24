@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Upload, FileText, MessageSquare, ArrowLeft, Users, Inbox, UserCog } from 'lucide-react'
+import { Upload, FileText, MessageSquare, ArrowLeft, Users, Inbox, UserCog, Settings } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { adminGetPendingCount, adminGetPendingApplicationsCount, adminGetSubmissionsCount } from '@/lib/api'
@@ -72,6 +72,10 @@ export function AdminNav() {
             {pendingCount}
           </span>
         )}
+      </NavLink>
+      <NavLink to="/admin/settings" className={linkClass}>
+        <Settings className="h-4 w-4" aria-hidden="true" />
+        Site Settings
       </NavLink>
       {isSuperAdmin && (
         <>

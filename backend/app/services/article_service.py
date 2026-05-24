@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.dao import article_dao
+from app.dao import article_dao, site_config_dao
 from app.models.article import Article, Quarter
 from app.schemas.article import (
     ArchiveQuarterGroup,
@@ -53,8 +53,14 @@ async def get_article_page(
 
 
 async def get_home_sections(db: AsyncSession) -> HomePageResponse:
+    config = await site_config_dao.get_homepage_config(db)
     latest = await article_dao.get_published_ordered_by_date(db, limit=5)
-    popular = await article_dao.get_published_ordered_by_reactions(db, limit=5)
+    popular = await article_dao.get_published_ordered_by_windowed_reactions(
+        db,
+        threshold=config.threshold,
+        window_days=config.window_days,
+        limit=config.max_articles,
+    )
     curated = await article_dao.get_curated(db, limit=5)
 
     return HomePageResponse(

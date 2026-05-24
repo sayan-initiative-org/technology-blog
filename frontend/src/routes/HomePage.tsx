@@ -56,8 +56,8 @@ export function HomePage() {
   return (
     <main className="container py-12 space-y-16">
       <LatestArticles articles={data?.latest ?? []} />
-      <CuratedPicks articles={data?.curated_picks ?? []} />
       <MostPopular articles={data?.most_popular ?? []} />
+      <CuratedPicks articles={data?.curated_picks ?? []} />
     </main>
   )
 }
