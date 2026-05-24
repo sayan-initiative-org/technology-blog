@@ -6,11 +6,29 @@ from app.schemas.article import ArticleAdminResponse, ArticleCardSchema
 from app.schemas.comment import CommentAdminSchema, CommentSchema
 
 
+def _extract_text(node: object) -> str:
+    if isinstance(node, str):
+        return node
+    if isinstance(node, dict):
+        if "text" in node:
+            return node["text"]
+        return " ".join(_extract_text(child) for child in node.get("content", []))
+    if isinstance(node, list):
+        return " ".join(_extract_text(item) for item in node)
+    return ""
+
+
 def reading_time(body_json: str | None) -> int:
     if not body_json:
         return 1
-    word_count = len(body_json.split())
-    return max(1, word_count // 200)
+    try:
+        import json
+        doc = json.loads(body_json)
+        text = _extract_text(doc)
+    except Exception:
+        text = body_json
+    word_count = len(text.split())
+    return max(1, round(word_count / 200))
 
 
 def to_card(article: Article) -> ArticleCardSchema:
