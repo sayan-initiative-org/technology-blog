@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils'
 
 interface ArticleMetadataFormProps {
   defaultValues?: Partial<ArticleMetadataFormValues>
-  articleId: string
   onSubmit: (values: ArticleMetadataFormValues) => void
   isPending?: boolean
   onFormReady?: (getValues: () => ArticleMetadataFormValues) => void
@@ -15,7 +14,6 @@ interface ArticleMetadataFormProps {
 
 export function ArticleMetadataForm({
   defaultValues,
-  articleId,
   onSubmit,
   isPending = false,
   onFormReady,

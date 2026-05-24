@@ -253,7 +253,6 @@ export function AdminEditorPage() {
           <div className="rounded-lg border bg-card p-5">
             <h2 className="text-base font-semibold text-card-foreground mb-4">Metadata</h2>
             <ArticleMetadataForm
-              articleId={id}
               defaultValues={{
                 title: article.title,
                 summary: article.summary ?? '',
