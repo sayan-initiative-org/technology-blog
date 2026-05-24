@@ -30,7 +30,7 @@ export function HomePage() {
   })
 
   useEffect(() => {
-    document.title = "Tech Sangam — for India"
+    document.title = "Tech Sangam — India"
     const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]')
     if (metaDesc) {
       metaDesc.content = "Articles on software engineering, architecture, and developer tools — for India."
@@ -56,8 +56,8 @@ export function HomePage() {
   return (
     <main className="container py-12 space-y-16">
       <LatestArticles articles={data?.latest ?? []} />
-      <CuratedPicks articles={data?.curated_picks ?? []} />
       <MostPopular articles={data?.most_popular ?? []} />
+      <CuratedPicks articles={data?.curated_picks ?? []} />
     </main>
   )
 }

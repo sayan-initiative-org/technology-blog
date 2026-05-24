@@ -21,6 +21,7 @@ from app.api.v1 import (
     admin_articles,
     admin_comments,
     admin_contributors,
+    admin_site_config,
     admin_templates,
     admin_upload,
     admin_users,
@@ -45,6 +46,7 @@ from app.models import (  # noqa: F401 — ensure models are registered
     ContributorApplication,
     Quarter,
     Reaction,
+    SiteConfig,
     User,
 )
 
@@ -164,6 +166,7 @@ app.include_router(admin_comments.router, prefix="/api/admin")
 app.include_router(admin_templates.router, prefix="/api/admin")
 app.include_router(admin_contributors.router, prefix="/api/admin")
 app.include_router(admin_users.router, prefix="/api/admin")
+app.include_router(admin_site_config.router, prefix="/api/admin")
 
 
 @app.get("/health", tags=["health"], summary="Health check")

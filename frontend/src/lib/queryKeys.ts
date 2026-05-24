@@ -19,4 +19,5 @@ export const queryKeys = {
   adminApplicationsCount: () => ['admin', 'applications-count'] as const,
   adminSubmissionsCount: () => ['admin', 'submissions-count'] as const,
   adminUsers: () => ['admin', 'users'] as const,
+  adminHomepageConfig: () => ['admin', 'homepage-config'] as const,
 }
