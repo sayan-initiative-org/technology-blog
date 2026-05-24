@@ -146,12 +146,11 @@ function adminHeaders(): Record<string, string> {
   return { Authorization: `Bearer ${getAdminToken()}` }
 }
 
-// Backend stores tags and related_ids as JSON strings; parse them into arrays.
-function parseArticle(raw: Article & { tags: unknown; related_ids: unknown }): Article {
+// Backend stores tags as a JSON string; parse it into an array.
+function parseArticle(raw: Article & { tags: unknown }): Article {
   return {
     ...raw,
     tags: typeof raw.tags === 'string' ? (JSON.parse(raw.tags) as string[]) : (raw.tags as string[]),
-    related_ids: typeof raw.related_ids === 'string' ? (JSON.parse(raw.related_ids) as string[]) : (raw.related_ids as string[]),
   }
 }
 
@@ -160,7 +159,7 @@ export async function getHomePage(): Promise<HomePageData> {
 }
 
 export async function getArticle(slug: string): Promise<Article> {
-  const raw = await request<Article & { tags: unknown; related_ids: unknown }>(`/articles/${encodeURIComponent(slug)}`)
+  const raw = await request<Article & { tags: unknown }>(`/articles/${encodeURIComponent(slug)}`)
   return parseArticle(raw)
 }
 
@@ -243,7 +242,7 @@ export async function adminUploadDocument(
 }
 
 export async function adminGetArticle(id: string): Promise<Article> {
-  const raw = await request<Article & { tags: unknown; related_ids: unknown }>(`/admin/articles/${id}`, {
+  const raw = await request<Article & { tags: unknown }>(`/admin/articles/${id}`, {
     headers: adminHeaders(),
   })
   return parseArticle(raw)
@@ -253,9 +252,8 @@ export async function adminSaveArticle(id: string, data: ArticleUpdate): Promise
   const payload = {
     ...data,
     tags: JSON.stringify(data.tags),
-    related_ids: JSON.stringify(data.related_ids),
   }
-  const raw = await request<Article & { tags: unknown; related_ids: unknown }>(`/admin/articles/${id}`, {
+  const raw = await request<Article & { tags: unknown }>(`/admin/articles/${id}`, {
     method: 'PUT',
     headers: adminHeaders(),
     body: JSON.stringify(payload),
@@ -264,7 +262,7 @@ export async function adminSaveArticle(id: string, data: ArticleUpdate): Promise
 }
 
 export async function adminPublishArticle(id: string): Promise<Article> {
-  const raw = await request<Article & { tags: unknown; related_ids: unknown }>(`/admin/articles/${id}/publish`, {
+  const raw = await request<Article & { tags: unknown }>(`/admin/articles/${id}/publish`, {
     method: 'POST',
     headers: adminHeaders(),
   })
@@ -272,7 +270,7 @@ export async function adminPublishArticle(id: string): Promise<Article> {
 }
 
 export async function adminUnpublishArticle(id: string): Promise<Article> {
-  const raw = await request<Article & { tags: unknown; related_ids: unknown }>(`/admin/articles/${id}/unpublish`, {
+  const raw = await request<Article & { tags: unknown }>(`/admin/articles/${id}/unpublish`, {
     method: 'POST',
     headers: adminHeaders(),
   })
@@ -413,7 +411,7 @@ export async function contributorUploadDocument(
 }
 
 export async function adminCreateArticle(): Promise<Article> {
-  const raw = await request<Article & { tags: unknown; related_ids: unknown }>('/admin/articles', {
+  const raw = await request<Article & { tags: unknown }>('/admin/articles', {
     method: 'POST',
     headers: adminHeaders(),
   })

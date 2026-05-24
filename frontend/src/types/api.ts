@@ -99,7 +99,6 @@ export interface ArticleUpdate {
   summary: string | null
   body_json: unknown
   tags: string[]
-  related_ids: string[]
   quarter_theme_title?: string
   updated_at?: string
 }
