@@ -79,7 +79,6 @@ class ArticleUpdateSchema(BaseModel):
     summary: str | None = Field(default=None, max_length=1000)
     body_json: str | None = None
     tags: str | None = None  # JSON array string
-    related_ids: str | None = None  # JSON array string
     quarter_theme_title: str | None = None
     is_curated_pick: bool | None = None
     updated_at: datetime | None = None  # last-write guard: client echoes back the current value

@@ -65,7 +65,6 @@ export function AdminEditorPage() {
           summary: liveValues.summary,
           body_json: bodyJson ?? article.body_json,
           tags: liveValues.tags,
-          related_ids: liveValues.related_ids,
           quarter_theme_title: liveValues.quarter_theme_title,
         })
       }
@@ -109,7 +108,6 @@ export function AdminEditorPage() {
       summary: article.summary,
       body_json: bodyJson,
       tags: article.tags,
-      related_ids: article.related_ids,
       updated_at: lastSavedUpdatedAt.current ?? undefined,
     })
   }, [article, bodyJson, saveMutation])
@@ -130,7 +128,6 @@ export function AdminEditorPage() {
       summary: values.summary,
       body_json: bodyJson ?? article.body_json,
       tags: values.tags,
-      related_ids: values.related_ids,
       quarter_theme_title: values.quarter_theme_title,
     })
   }
@@ -214,7 +211,6 @@ export function AdminEditorPage() {
                 title: article.title,
                 summary: article.summary ?? '',
                 tags: article.tags,
-                related_ids: article.related_ids,
                 quarter_theme_title: article.quarter?.theme_title ?? undefined,
               })
             }}
@@ -262,7 +258,6 @@ export function AdminEditorPage() {
                 title: article.title,
                 summary: article.summary ?? '',
                 tags: article.tags,
-                related_ids: article.related_ids,
                 quarter_theme_title: article.quarter?.theme_title ?? undefined,
               }}
               onSubmit={handleMetadataSave}

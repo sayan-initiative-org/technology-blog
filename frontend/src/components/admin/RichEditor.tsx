@@ -6,6 +6,10 @@ import Link from '@tiptap/extension-link'
 import Image from '@tiptap/extension-image'
 import Heading from '@tiptap/extension-heading'
 import Placeholder from '@tiptap/extension-placeholder'
+import Table from '@tiptap/extension-table'
+import TableRow from '@tiptap/extension-table-row'
+import TableHeader from '@tiptap/extension-table-header'
+import TableCell from '@tiptap/extension-table-cell'
 import { useEffect, useCallback } from 'react'
 import { cn } from '@/lib/utils'
 import {
@@ -72,6 +76,10 @@ export function RichEditor({ value, onChange, editable = true }: RichEditorProps
       Link.configure({ openOnClick: false }),
       Image,
       Heading.configure({ levels: [1, 2, 3] }),
+      Table.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
       Placeholder.configure({ placeholder: 'Start writing your article...' }),
     ],
     content: parseContent(value),
