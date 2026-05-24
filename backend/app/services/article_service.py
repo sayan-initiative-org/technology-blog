@@ -127,8 +127,6 @@ async def admin_update(
         article.body_json = payload.body_json
     if payload.tags is not None:
         article.tags = payload.tags
-    if payload.related_ids is not None:
-        article.related_ids = payload.related_ids
     if payload.is_curated_pick is not None:
         article.is_curated_pick = payload.is_curated_pick
 

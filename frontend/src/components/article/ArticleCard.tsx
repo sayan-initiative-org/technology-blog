@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Clock } from 'lucide-react'
 import { formatRelativeTime, formatQuarterLabel } from '@/lib/utils'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { ArticleCard as ArticleCardType } from '@/types/api'
 
 interface ArticleCardProps {
@@ -26,11 +27,23 @@ export function ArticleCard({ article }: ArticleCardProps) {
         </span>
       </div>
 
-      <h3 className="text-lg font-semibold text-card-foreground group-hover:text-primary mb-2 leading-snug">
-        <Link to={`/articles/${article.slug}`} className="focus-visible:outline-none focus-visible:underline">
-          {article.title}
-        </Link>
-      </h3>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <h3 className="line-clamp-2 text-lg font-semibold text-card-foreground group-hover:text-primary mb-2 leading-snug">
+              <Link
+                to={`/articles/${article.slug}`}
+                className="focus-visible:outline-none focus-visible:underline"
+              >
+                {article.title}
+              </Link>
+            </h3>
+          </TooltipTrigger>
+          <TooltipContent side="top">
+            {article.title}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
 
       <p className="text-sm text-muted-foreground line-clamp-3">{article.summary}</p>
     </article>

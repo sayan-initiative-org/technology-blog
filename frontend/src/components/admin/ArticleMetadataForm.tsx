@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { useForm, Controller } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { articleMetadataSchema, type ArticleMetadataFormValues } from '@/schemas/article'
-import { adminGetPublishedArticles } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import type { ArticleCard } from '@/types/api'
 
 interface ArticleMetadataFormProps {
   defaultValues?: Partial<ArticleMetadataFormValues>
@@ -26,7 +23,6 @@ export function ArticleMetadataForm({
   const {
     register,
     handleSubmit,
-    control,
     watch,
     setValue,
     reset,
@@ -38,7 +34,6 @@ export function ArticleMetadataForm({
       title: '',
       summary: '',
       tags: [],
-      related_ids: [],
       quarter_theme_title: '',
     },
   })
@@ -47,15 +42,7 @@ export function ArticleMetadataForm({
   const summaryRemaining = 300 - (summaryValue?.length ?? 0)
 
   const tags = watch('tags')
-  const relatedIds = watch('related_ids')
   const [tagInput, setTagInput] = useState('')
-
-  const { data: publishedArticles = [] } = useQuery<ArticleCard[]>({
-    queryKey: ['admin', 'published-articles'],
-    queryFn: adminGetPublishedArticles,
-  })
-
-  const availableArticles = publishedArticles.filter((a) => a.id !== articleId)
 
   // Only reset once when defaultValues first becomes available (e.g. after fetch).
   // Re-running on every render would wipe user edits because defaultValues is
@@ -68,7 +55,6 @@ export function ArticleMetadataForm({
         title: '',
         summary: '',
         tags: [],
-        related_ids: [],
         quarter_theme_title: '',
         ...defaultValues,
       })
@@ -90,14 +76,6 @@ export function ArticleMetadataForm({
 
   function removeTag(tag: string) {
     setValue('tags', tags.filter((t) => t !== tag))
-  }
-
-  function toggleRelated(id: string) {
-    if (relatedIds.includes(id)) {
-      setValue('related_ids', relatedIds.filter((r) => r !== id))
-    } else if (relatedIds.length < 3) {
-      setValue('related_ids', [...relatedIds, id])
-    }
   }
 
   return (
@@ -199,39 +177,6 @@ export function ArticleMetadataForm({
             {Array.isArray(errors.tags) ? errors.tags[0]?.message : (errors.tags as { message?: string }).message}
           </p>
         )}
-      </div>
-
-      <div>
-        <fieldset>
-          <legend className="text-sm font-medium text-foreground mb-1">
-            Related Articles <span className="text-xs text-muted-foreground">(max 3)</span>
-          </legend>
-          {availableArticles.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No published articles available.</p>
-          ) : (
-            <div className="space-y-1 max-h-40 overflow-y-auto rounded-md border border-input bg-background p-2">
-              {availableArticles.map((a) => (
-                <label key={a.id} className="flex items-center gap-2 cursor-pointer rounded px-2 py-1 hover:bg-accent">
-                  <Controller
-                    control={control}
-                    name="related_ids"
-                    render={() => (
-                      <input
-                        type="checkbox"
-                        checked={relatedIds.includes(a.id)}
-                        onChange={() => toggleRelated(a.id)}
-                        disabled={!relatedIds.includes(a.id) && relatedIds.length >= 3}
-                        className="accent-primary"
-                        aria-label={`Select related article: ${a.title}`}
-                      />
-                    )}
-                  />
-                  <span className="text-sm text-foreground truncate">{a.title}</span>
-                </label>
-              ))}
-            </div>
-          )}
-        </fieldset>
       </div>
 
       <div>
