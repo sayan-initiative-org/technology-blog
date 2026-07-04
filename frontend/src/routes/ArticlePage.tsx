@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { Clock } from 'lucide-react'
 import { useArticle } from '@/hooks/useArticle'
@@ -10,6 +9,8 @@ import { ReactionBar } from '@/components/article/ReactionBar'
 import { CommentSection } from '@/components/article/CommentSection'
 import { RelatedArticles } from '@/components/article/RelatedArticles'
 import { NotFoundPage } from '@/routes/NotFoundPage'
+import { Seo } from '@/components/seo/Seo'
+import { DEFAULT_DESCRIPTION, truncateDescription } from '@/lib/seo'
 import type { ArticleCard } from '@/types/api'
 
 function ArticlePageSkeleton() {
@@ -32,14 +33,6 @@ export function ArticlePage() {
   const { slug = '' } = useParams<{ slug: string }>()
   const { data: article, isLoading, error } = useArticle(slug)
 
-  useEffect(() => {
-    if (article) {
-      document.title = `${article.title} — Sayan's Blog`
-      const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]')
-      if (metaDesc) metaDesc.content = article.summary ?? ''
-    }
-  }, [article])
-
   if (isLoading) return <ArticlePageSkeleton />
 
   if (error instanceof ApiError && error.status === 404) {
@@ -57,9 +50,23 @@ export function ArticlePage() {
   if (!article) return null
 
   const relatedArticleCards: ArticleCard[] = article.related_articles ?? []
+  const description = article.summary ? truncateDescription(article.summary) : DEFAULT_DESCRIPTION
 
   return (
     <main className="container py-12">
+      <Seo
+        title={article.title}
+        description={description}
+        path={`/articles/${article.slug}`}
+        article={{
+          title: article.title,
+          description,
+          slug: article.slug,
+          publishedAt: article.published_at,
+          updatedAt: article.updated_at,
+          tags: article.tags,
+        }}
+      />
       <div className="flex gap-10">
         <TableOfContents />
 
