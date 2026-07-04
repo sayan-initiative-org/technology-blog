@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const SITE_URL = process.env.VITE_SITE_URL ?? 'https://techsangam.in'
+const SITE_URL = process.env.VITE_SITE_URL ?? 'https://banerjeespeaks.com'
 const API_URL = process.env.VITE_API_URL ?? 'http://localhost:9010/api'
 const DIST_DIR = resolve(process.cwd(), 'dist')
 

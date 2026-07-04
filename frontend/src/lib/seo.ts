@@ -1,8 +1,8 @@
-export const SITE_NAME = 'Techsangam'
-export const SITE_TITLE_SUFFIX = 'Techsangam — Sayan Banerjee'
-export const SITE_URL = 'https://techsangam.in'
+export const SITE_NAME = 'Banerjee Speaks'
+export const SITE_TITLE_SUFFIX = 'Banerjee Speaks — Sayan Banerjee'
+export const SITE_URL = 'https://banerjeespeaks.com'
 export const DEFAULT_DESCRIPTION =
-  "Techsangam, Sayan Banerjee's technology blog — articles on software engineering, architecture, and developer tools for India."
+  "Banerjee Speaks, Sayan Banerjee's technology blog — articles on software engineering, architecture, and developer tools."
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-default.png`
 
 export function absoluteUrl(path: string): string {
