@@ -10,7 +10,7 @@ export function AdminHeader() {
     >
       <div className="flex h-16 items-center justify-between gap-4 px-6">
         <Link to="/" className="text-lg font-bold text-foreground shrink-0 leading-none">
-          Tech Sangam<sup className="text-[0.55em] font-normal text-muted-foreground align-super ml-0.5">India</sup>
+          Banerjee Speaks<sup className="text-[0.55em] font-normal text-muted-foreground align-super ml-0.5">India</sup>
         </Link>
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
