@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getHomePage } from '@/lib/api'
 import { queryKeys } from '@/lib/queryKeys'
 import { LatestArticles } from '@/components/home/LatestArticles'
 import { CuratedPicks } from '@/components/home/CuratedPicks'
 import { MostPopular } from '@/components/home/MostPopular'
+import { Seo } from '@/components/seo/Seo'
+import { DEFAULT_DESCRIPTION } from '@/lib/seo'
 
 function HomePageSkeleton() {
   return (
@@ -29,17 +30,10 @@ export function HomePage() {
     queryFn: getHomePage,
   })
 
-  useEffect(() => {
-    document.title = "Tech Sangam — India"
-    const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]')
-    if (metaDesc) {
-      metaDesc.content = "Articles on software engineering, architecture, and developer tools — for India."
-    }
-  }, [])
-
   if (isLoading) {
     return (
       <main className="container py-12">
+        <Seo title="Techsangam — Sayan Banerjee" description={DEFAULT_DESCRIPTION} path="/" />
         <HomePageSkeleton />
       </main>
     )
@@ -48,6 +42,7 @@ export function HomePage() {
   if (error) {
     return (
       <main className="container py-12">
+        <Seo title="Techsangam — Sayan Banerjee" description={DEFAULT_DESCRIPTION} path="/" />
         <p role="alert" className="text-destructive">Failed to load home page. Please try refreshing.</p>
       </main>
     )
@@ -55,6 +50,7 @@ export function HomePage() {
 
   return (
     <main className="container py-12 space-y-16">
+      <Seo title="Techsangam — Sayan Banerjee" description={DEFAULT_DESCRIPTION} path="/" />
       <LatestArticles articles={data?.latest ?? []} />
       <MostPopular articles={data?.most_popular ?? []} />
       <CuratedPicks articles={data?.curated_picks ?? []} />

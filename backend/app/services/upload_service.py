@@ -23,6 +23,81 @@ def _slugify(title: str) -> str:
     return slug[:80] or "article"
 
 
+_SEO_SUMMARY_TARGET = 155
+
+_STOPWORDS = {
+    "a", "about", "after", "again", "all", "also", "an", "and", "any", "are",
+    "as", "at", "be", "because", "been", "being", "but", "by", "can", "could",
+    "did", "do", "does", "doing", "down", "during", "each", "few", "for",
+    "from", "further", "had", "has", "have", "having", "he", "her", "here",
+    "hers", "him", "his", "how", "i", "if", "in", "into", "is", "it", "its",
+    "just", "more", "most", "no", "nor", "not", "of", "off", "on", "once",
+    "only", "or", "other", "our", "out", "over", "own", "same", "she",
+    "should", "so", "some", "such", "than", "that", "the", "their", "them",
+    "then", "there", "these", "they", "this", "those", "through", "to",
+    "too", "under", "until", "up", "very", "was", "we", "were", "what",
+    "when", "where", "which", "while", "who", "whom", "why", "will", "with",
+    "would", "you", "your",
+}
+
+
+_MD_SYNTAX = re.compile(r"^#{1,6}\s+|[*_`>#-]|\[[^\]]*\]\([^)]*\)")
+
+
+def _plain_text_body(paragraphs: list[str], body_text: str, title: str) -> str:
+    """
+    docx/pdf extraction populates body_paragraphs; markdown extraction leaves it
+    empty and only sets body_text (raw markdown), so fall back to stripping
+    markdown syntax line-by-line when paragraphs aren't available.
+    """
+    if paragraphs:
+        lines = paragraphs
+    else:
+        lines = [_MD_SYNTAX.sub("", line).strip() for line in body_text.splitlines()]
+
+    body = " ".join(line.strip() for line in lines if line.strip() and line.strip() != title)
+    return re.sub(r"\s+", " ", body).strip()
+
+
+def _generate_seo_summary(title: str, paragraphs: list[str], body_text: str) -> str | None:
+    """
+    Builds a ~155-char meta description from the first substantive paragraph(s)
+    of extracted body text. Returns None if there's no usable text — the editor
+    fills it in manually in that case, same as before this existed.
+    """
+    body = _plain_text_body(paragraphs, body_text, title)
+    if not body:
+        return None
+
+    if len(body) <= _SEO_SUMMARY_TARGET:
+        return body
+
+    truncated = body[:_SEO_SUMMARY_TARGET]
+    last_space = truncated.rfind(" ")
+    if last_space > 0:
+        truncated = truncated[:last_space]
+    return f"{truncated.rstrip('.,;:')}…"
+
+
+def _generate_seo_tags(title: str, paragraphs: list[str], body_text: str, limit: int = 5) -> list[str]:
+    """
+    Heuristic keyword extraction: lowercase word-frequency over the body text,
+    skipping stopwords and short tokens. A starting point for the editor to
+    refine, not a final tag set.
+    """
+    body = _plain_text_body(paragraphs, body_text, title)
+    words = re.findall(r"[a-zA-Z][a-zA-Z-]{2,}", f"{title} {body}".lower())
+
+    counts: dict[str, int] = {}
+    for word in words:
+        if word in _STOPWORDS:
+            continue
+        counts[word] = counts.get(word, 0) + 1
+
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    return [word for word, _ in ranked[:limit]]
+
+
 async def _ensure_unique_slug(db: AsyncSession, base: str) -> str:
     slug = base
     suffix = 1
@@ -216,10 +291,15 @@ async def process_upload(
     base_slug = _slugify(title)
     slug = await _ensure_unique_slug(db, base_slug)
 
+    summary = _generate_seo_summary(title, extracted.body_paragraphs, extracted.body_text)
+    tags = _generate_seo_tags(title, extracted.body_paragraphs, extracted.body_text)
+
     article = Article(
         slug=slug,
         title=title,
+        summary=summary,
         body_json=body_json,
+        tags=json.dumps(tags),
         status="draft",
         author_id=author_id,
     )

@@ -4,8 +4,11 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Sayan's technology blog — articles on software engineering, architecture, and developer tools." />
-    <title>Technology Blog</title>
+    <!-- No static meta[name=description] here: react-helmet-async injects exactly one
+         per route from first mount (see src/components/seo/Seo.tsx). A static tag here
+         would leave two conflicting description tags once Helmet mounts, since Helmet
+         only dedupes against tags it manages, not pre-existing static ones. -->
+    <title>Techsangam — Sayan Banerjee</title>
   </head>
   <body>
     <div id="root"></div>

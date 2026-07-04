@@ -1,8 +1,9 @@
-import { useEffect, type FormEvent } from 'react'
+import { type FormEvent } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { useSearch } from '@/hooks/useSearch'
 import { formatRelativeTime, formatQuarterLabel } from '@/lib/utils'
+import { Seo } from '@/components/seo/Seo'
 
 function highlight(html: string) {
   return { __html: html }
@@ -13,10 +14,6 @@ export function SearchPage() {
   const q = searchParams.get('q') ?? ''
 
   const { data: results, isLoading, isFetching } = useSearch(q)
-
-  useEffect(() => {
-    document.title = q ? `Search: ${q} — Sayan's Blog` : "Search — Sayan's Blog"
-  }, [q])
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -31,6 +28,7 @@ export function SearchPage() {
 
   return (
     <main className="container py-12">
+      <Seo title={q ? `Search: ${q}` : 'Search'} path="/search" noIndex />
       <div className="max-w-2xl mx-auto">
         <h1 className="text-3xl font-bold text-foreground mb-8">Search</h1>
 
