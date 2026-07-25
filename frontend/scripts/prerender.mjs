@@ -1,7 +1,15 @@
 // Renders each public route through a headless browser after the Vite build
 // so crawlers get real per-route <title>/meta/content instead of the empty
-// CSR shell. Writes dist/<route>/index.html for each route (dist/index.html
-// for "/"). Run as part of `npm run build`, after generate-sitemap.mjs.
+// CSR shell. Writes dist/<route>.html for each route (dist/index.html for
+// "/"). Run as part of `npm run build`, after generate-sitemap.mjs.
+//
+// Flat files, not <route>/index.html: Cloudflare Pages 308-redirects a
+// directory-index path to its trailing-slash form (/archive -> /archive/),
+// but Seo.tsx and generate-sitemap.mjs both emit canonical URLs without the
+// slash. That combination is unindexable — the submitted URL redirects, and
+// the page it redirects to disowns itself via a canonical pointing back at
+// the redirecting URL. Flat files serve /archive as a 200 directly, so the
+// sitemap, the canonical tag, and the served content all agree.
 import { chromium } from 'playwright'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
@@ -55,7 +63,7 @@ async function main() {
     )
     const html = await page.content()
 
-    const outPath = route === '/' ? join(DIST_DIR, 'index.html') : join(DIST_DIR, route, 'index.html')
+    const outPath = route === '/' ? join(DIST_DIR, 'index.html') : join(DIST_DIR, `${route}.html`)
     mkdirSync(dirname(outPath), { recursive: true })
     writeFileSync(outPath, html, 'utf-8')
     console.log(`[prerender] ${route} -> ${outPath}`)
@@ -66,14 +74,12 @@ async function main() {
     server.httpServer.close((err) => (err ? reject(err) : resolve())),
   )
 
-  // Cloudflare Pages applies _redirects unconditionally, even when a static
-  // file matches the request path, so each prerendered route needs an
-  // explicit rule ahead of the SPA catch-all or it would be shadowed by it.
+  // Only the SPA catch-all is needed. Cloudflare Pages resolves a request for
+  // /archive to the dist/archive.html asset before it consults _redirects, so
+  // prerendered routes are served as 200s without any explicit rule; the
+  // catch-all then covers client-side routes that have no prerendered file.
   const redirectsPath = resolve(DIST_DIR, '_redirects')
-  const explicitRules = routes
-    .filter((route) => route !== '/')
-    .map((route) => `${route} ${route}/index.html 200`)
-  writeFileSync(redirectsPath, [...explicitRules, '/* /index.html 200', ''].join('\n'), 'utf-8')
+  writeFileSync(redirectsPath, ['/* /index.html 200', ''].join('\n'), 'utf-8')
 
   console.log(`[prerender] Done: ${routes.length} routes`)
 }
