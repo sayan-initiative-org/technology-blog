@@ -1,5 +1,5 @@
 import { Helmet } from 'react-helmet-async'
-import { absoluteUrl, DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, SITE_NAME, SITE_TITLE_SUFFIX } from '@/lib/seo'
+import { absoluteUrl, DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, INSTAGRAM_URL, PORTFOLIO_URL, SITE_NAME, SITE_TITLE_SUFFIX } from '@/lib/seo'
 
 export interface ArticleSeoData {
   title: string
@@ -37,6 +37,7 @@ export function Seo({ title, description = DEFAULT_DESCRIPTION, path, noIndex = 
         author: {
           '@type': 'Person',
           name: article.authorName ?? 'Sayan Banerjee',
+          ...(!article.authorName && { url: PORTFOLIO_URL, sameAs: [PORTFOLIO_URL, INSTAGRAM_URL] }),
         },
         publisher: {
           '@type': 'Organization',

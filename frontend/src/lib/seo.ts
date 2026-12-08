@@ -1,6 +1,8 @@
 export const SITE_NAME = 'Banerjee Speaks'
 export const SITE_TITLE_SUFFIX = 'Banerjee Speaks — Sayan Banerjee'
 export const SITE_URL = 'https://banerjeespeaks.com'
+export const PORTFOLIO_URL = 'https://sayanbanerjee.in'
+export const INSTAGRAM_URL = 'https://www.instagram.com/banerjeespeaks/'
 export const DEFAULT_DESCRIPTION =
   "Banerjee Speaks, Sayan Banerjee's technology blog — articles on software engineering, architecture, and developer tools."
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-default.png`
