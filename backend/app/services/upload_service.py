@@ -158,10 +158,13 @@ def _inline_tokens_to_tiptap(tokens: list[dict]) -> list[dict]:
                 _add_mark(child, {"type": mark})
             nodes.extend(children)
         elif typ == "link":
-            href = token.get("attrs", {}).get("url", "")
+            # Same scheme allow-list as HTML uploads: a javascript:/data: link
+            # keeps its text but loses the link.
+            href = _safe_url(token.get("attrs", {}).get("url", ""), _SAFE_HREF_SCHEMES)
             children = _inline_tokens_to_tiptap(token.get("children", []))
-            for child in children:
-                _add_mark(child, {"type": "link", "attrs": {"href": href}})
+            if href:
+                for child in children:
+                    _add_mark(child, {"type": "link", "attrs": {"href": href}})
             nodes.extend(children)
         else:
             raw = token.get("raw", "")

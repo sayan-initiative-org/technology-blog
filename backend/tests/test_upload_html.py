@@ -362,3 +362,23 @@ async def test_labelled_chart_svg_kept_with_page_css_and_title_alt() -> None:
     # Small labelled icon and aria-hidden decoration are still dropped.
     assert "".join(n["text"] for n in blocks[2]["content"]) == "Icon  link."
     assert "Decoration" not in json.dumps(blocks)
+
+
+# ── Markdown link schemes (same allow-list as HTML) ───────────────────────────
+
+@pytest.mark.parametrize("url", [
+    "javascript:alert(1)", "JaVaScRiPt:alert(1)", "javascript&#58;alert(1)",
+    "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==", "vbscript:msgbox(1)",
+])
+async def test_markdown_unsafe_link_keeps_text_drops_link(url: str) -> None:
+    doc = json.loads(upload_service._markdown_to_tiptap(f"Click [here](<{url}>) now.\n"))
+    texts = [n for n in _walk(doc) if n.get("type") == "text"]
+    assert "".join(n["text"] for n in texts) == "Click here now."
+    assert not any(m["type"] == "link" for n in texts for m in n.get("marks", []))
+
+
+@pytest.mark.parametrize("url", ["https://example.com/a", "mailto:a@example.com", "/relative", "#section"])
+async def test_markdown_safe_link_kept(url: str) -> None:
+    doc = json.loads(upload_service._markdown_to_tiptap(f"[here]({url})\n"))
+    marks = [m for n in _walk(doc) if n.get("type") == "text" for m in n.get("marks", [])]
+    assert marks == [{"type": "link", "attrs": {"href": url}}]
