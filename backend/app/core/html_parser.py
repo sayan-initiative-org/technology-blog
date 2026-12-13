@@ -24,6 +24,12 @@ VOID_TAGS = frozenset({
     "meta", "param", "source", "track", "wbr",
 })
 
+# Attributes kept on an <svg> to decide whether it is a diagram or an icon.
+_SVG_ATTRS = frozenset({
+    "id", "class", "aria-roledescription", "role", "aria-label", "aria-labelledby",
+    "aria-hidden", "viewbox",
+})
+
 # Only these attributes are kept on the tree; everything else (on*, style, …)
 # is discarded at parse time.
 _KEPT_ATTRS = frozenset({"href", "src", "alt", "class"})
@@ -123,7 +129,7 @@ class _TreeBuilder(HTMLParser):
         if tag == "svg":
             # Keep the attributes needed to recognise diagram SVGs; capture the
             # markup on the matching end tag.
-            svg_attrs = {k: v for k, v in attrs if k in ("id", "class", "aria-roledescription") and v}
+            svg_attrs = {k: v for k, v in attrs if k in _SVG_ATTRS and v}
             self._svg = Element("svg", svg_attrs)
             self._svg_start = self._abs_pos()
             self._svg_depth = 1
