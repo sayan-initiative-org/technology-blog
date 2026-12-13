@@ -30,9 +30,15 @@ export function TableOfContents({ contentSelector = '[aria-label="Article conten
     if (!container) return
 
     const headings = Array.from(container.querySelectorAll('h2, h3'))
+    // Repeated headings (e.g. "Pros" under two sections) need distinct ids, or
+    // the TOC keys clash and every link jumps to the first one.
+    const seen = new Map<string, number>()
     const tocItems: TocItem[] = headings.map((el) => {
       const text = el.textContent ?? ''
-      const id = slugify(text)
+      const base = slugify(text) || 'section'
+      const count = (seen.get(base) ?? 0) + 1
+      seen.set(base, count)
+      const id = count === 1 ? base : `${base}-${count}`
       el.id = id
       const tagName = el.tagName.toLowerCase()
       return { id, text, level: tagName === 'h2' ? 2 : 3 }
