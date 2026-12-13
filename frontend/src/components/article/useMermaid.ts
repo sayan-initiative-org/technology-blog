@@ -6,6 +6,46 @@ const DIAGRAM_SELECTOR = '.mermaid-diagram[data-source]'
 
 let renderCount = 0
 
+// Mermaid's built-in dark theme derives pie slices from near-black greys that
+// vanish against the site's dark background; use mid-tone colours instead.
+const DARK_THEME_VARIABLES = {
+  pie1: '#2563eb', pie2: '#9333ea', pie3: '#0d9488', pie4: '#c2410c',
+  pie5: '#db2777', pie6: '#4f46e5', pie7: '#15803d', pie8: '#b91c1c',
+  pieSectionTextColor: '#ffffff',
+  pieStrokeColor: '#0a0a0a',
+  pieOuterStrokeColor: '#a1a1a1',
+}
+
+function luminance(color: string): number | null {
+  const m = color.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/)
+  if (!m) return null
+  const [r, g, b] = m.slice(1, 4).map((v) => {
+    const c = Number(v) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/**
+ * Nodes the author filled via `style`/`classDef` keep their fill in both site
+ * themes, but the label colour follows the theme — e.g. light text on a white
+ * fill in dark mode. Give such labels black/white text for contrast, unless the
+ * author set a text colour too.
+ */
+function fixAuthorFillContrast(svg: SVGSVGElement) {
+  svg.querySelectorAll<SVGGElement>('g.node').forEach((node) => {
+    const shape = node.querySelector<SVGElement>('[style*="fill"]')
+    if (!shape) return
+    const lum = luminance(getComputedStyle(shape).fill)
+    if (lum === null) return
+    const text = lum > 0.4 ? '#111111' : '#ffffff'
+    node.querySelectorAll<HTMLElement | SVGElement>('.nodeLabel, text').forEach((label) => {
+      if (/(^|;)\s*(color|fill)\s*:/.test(label.getAttribute('style') ?? '')) return
+      label.style.setProperty(label instanceof SVGElement ? 'fill' : 'color', text, 'important')
+    })
+  })
+}
+
 function errorBox(source: string, err: unknown): HTMLElement {
   const box = document.createElement('div')
   box.className = 'mermaid-error'
@@ -54,6 +94,7 @@ export function useMermaid(containerRef: RefObject<HTMLElement>, html: string) {
         securityLevel: 'strict',
         suppressErrorRendering: true,
         theme: theme === 'dark' ? 'dark' : 'default',
+        themeVariables: theme === 'dark' ? DARK_THEME_VARIABLES : {},
       })
 
       for (const [target, source] of targets) {
@@ -73,6 +114,9 @@ export function useMermaid(containerRef: RefObject<HTMLElement>, html: string) {
           wrapper.append(errorBox(source, err))
         }
         target.replaceWith(wrapper)
+        // Needs computed styles, so run once the SVG is in the document.
+        const svgEl = wrapper.querySelector('svg')
+        if (svgEl) fixAuthorFillContrast(svgEl)
       }
     })()
 

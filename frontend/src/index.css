@@ -190,6 +190,13 @@
   height: auto;
 }
 
+/* Keep article typography out of diagram labels: Mermaid sets label colours
+   per theme/classDef, and .prose-article p would otherwise override them. */
+.prose-article .mermaid-diagram p {
+  margin: 0;
+  color: inherit;
+}
+
 .prose-article .mermaid-error {
   @apply w-full rounded-md border border-destructive p-4 text-sm;
 }
