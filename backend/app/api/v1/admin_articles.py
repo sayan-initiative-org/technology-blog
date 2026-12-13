@@ -15,6 +15,7 @@ from app.dependencies import require_admin, require_super_admin
 from app.dao import article_dao
 from app.schemas.article import ArticleAdminResponse, ArticleCardSchema, ArticleUpdateSchema
 from app.services import article_service
+from app.services.frontend_rebuild import schedule_frontend_rebuild
 from app.services.exceptions import ArticleNotFound, ConflictError, ValidationError
 from app.services.mappers import to_admin_response, to_card
 
@@ -160,6 +161,7 @@ async def admin_publish_article(
             },
         )
 
+    schedule_frontend_rebuild(f"published article {article_id}")
     return to_admin_response(article)
 
 
@@ -182,6 +184,7 @@ async def admin_unpublish_article(
             detail={"code": "not_found", "message": "Article not found"},
         )
 
+    schedule_frontend_rebuild(f"unpublished article {article_id}")
     return to_admin_response(article)
 
 
@@ -358,6 +361,7 @@ async def approve_submission(
     await article_dao.save(db, article)
     await db.commit()
     await db.refresh(article)
+    schedule_frontend_rebuild(f"approved submission {article_id}")
     return SubmissionSchema.model_validate(article)
 
 

@@ -46,6 +46,16 @@ class Settings(BaseSettings):
     # LOG_CONSOLE=true → emit coloured human-readable lines to stderr (dev default)
     log_console: bool = False
 
+    # Frontend rebuild trigger. After a publish/unpublish the API fires a
+    # workflow_dispatch for deploy-frontend.yml so the sitemap and prerendered
+    # pages pick up the change. Leave GITHUB_DEPLOY_TOKEN blank to disable.
+    github_deploy_token: str = ""  # fine-grained PAT, Actions: read & write on the repo
+    github_deploy_repo: str = "sayan-initiative-org/technology-blog"
+    github_deploy_workflow: str = "deploy-frontend.yml"
+    github_deploy_ref: str = "main"
+    # Publishes within this window collapse into one dispatch.
+    frontend_rebuild_debounce_seconds: float = 60.0
+
     model_config = ConfigDict(env_file=str(_ENV_FILE), env_file_encoding="utf-8")
 
 

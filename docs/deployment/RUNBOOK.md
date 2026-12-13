@@ -470,6 +470,34 @@ flyctl ssh console --app techsangam-api -C "ls -la /data/uploads
 
 The daily cron sweeps files older than 30 days — see `backend/scripts/sweep_old_uploads.py`.
 
+### 2.9 Frontend rebuild on publish (`GITHUB_DEPLOY_TOKEN`)
+
+The sitemap and the prerendered article pages are built by
+`.github/workflows/deploy-frontend.yml`. So that a post published from the admin
+UI is crawlable without a code push, the API fires a `workflow_dispatch` for that
+workflow after every publish, unpublish, approved submission, or contributor
+deletion that unpublished posts (`backend/app/services/frontend_rebuild.py`).
+Publishes within 60 s collapse into one dispatch (`FRONTEND_REBUILD_DEBOUNCE_SECONDS`),
+and the workflow's `concurrency` group cancels an older run in favor of a newer
+one. A failed dispatch is logged and never blocks the publish; the workflow also
+runs daily at 02:30 UTC as a safety net.
+
+Create a **fine-grained personal access token** (GitHub → Settings → Developer
+settings → Fine-grained tokens): resource owner `sayan-initiative-org`, only the
+`technology-blog` repository, permission **Actions: Read and write**, nothing
+else. Then:
+
+```bash
+flyctl secrets set --app techsangam-api GITHUB_DEPLOY_TOKEN='<token>'
+```
+
+Check it works: publish something, then look for `Frontend rebuild dispatched`
+in `flyctl logs --app techsangam-api` and a new "Deploy frontend" run in the
+repo's Actions tab. `Frontend rebuild dispatch rejected: status=401/403` means
+the token expired or lacks the Actions permission; rotate it before it expires.
+
+Optional overrides: `GITHUB_DEPLOY_REPO`, `GITHUB_DEPLOY_WORKFLOW`, `GITHUB_DEPLOY_REF`.
+
 ---
 
 ## 3. Tipping points to watch
@@ -503,6 +531,7 @@ The daily cron sweeps files older than 30 days — see `backend/scripts/sweep_ol
 | `R2_SECRET_ACCESS_KEY`| ✅ | R2 API token secret |
 | `R2_BUCKET_NAME`      | ✅ | `blog-uploads` |
 | `R2_PUBLIC_URL`       | ✅ | Public bucket URL, e.g. `https://pub-XXXX.r2.dev` |
+| `GITHUB_DEPLOY_TOKEN` | recommended | Lets the API rebuild the frontend after a publish/unpublish (see 2.9). Blank = no rebuild until the next deploy or the daily scheduled one |
 
 **Cloudflare Pages (production env vars):**
 

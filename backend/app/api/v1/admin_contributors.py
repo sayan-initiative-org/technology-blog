@@ -17,6 +17,7 @@ from app.dao.article_dao import get_contributor_articles
 from app.dao.article_dao import save as save_article
 from app.dependencies import require_super_admin
 from app.models.user import User
+from app.services.frontend_rebuild import schedule_frontend_rebuild
 
 router = APIRouter(tags=["admin-contributors"])
 
@@ -281,3 +282,5 @@ async def delete_contributor(
     await db.delete(user)
     await db.commit()
     logger.info("Contributor deleted: user_id=%s unpublished_articles=%d", user_id, unpublished)
+    if unpublished:
+        schedule_frontend_rebuild(f"deleted contributor {user_id}")

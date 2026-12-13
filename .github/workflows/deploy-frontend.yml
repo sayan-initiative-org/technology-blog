@@ -6,8 +6,15 @@ on:
     paths:
       - "frontend/**"
       - ".github/workflows/deploy-frontend.yml"
+  # Fired by the API after an article is published/unpublished, so the
+  # sitemap and prerendered pages pick it up (backend/app/services/frontend_rebuild.py).
   workflow_dispatch:
+  # Safety net in case a dispatch was lost (token expired, machine stopped).
+  schedule:
+    - cron: "30 2 * * *" # 02:30 UTC daily
 
+# One deploy at a time per ref; a newer trigger cancels the running build,
+# so a burst of publishes ends in a single completed deploy.
 concurrency:
   group: deploy-frontend-${{ github.ref }}
   cancel-in-progress: true

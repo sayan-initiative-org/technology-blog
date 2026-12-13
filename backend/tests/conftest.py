@@ -15,6 +15,10 @@ os.environ.setdefault("JWT_SECRET", "test-jwt-secret-do-not-use-in-prod")
 os.environ.setdefault("CORS_ORIGINS", '["http://testserver"]')
 os.environ.setdefault("SUPER_ADMIN_EMAIL", "ci-admin@example.com")
 os.environ.setdefault("SUPER_ADMIN_PASSWORD", "ci-test-password-not-for-prod")
+# No GitHub token in tests, so the publish-triggered rebuild only logs a skip;
+# zero debounce keeps that background task from outliving the test loop.
+os.environ.setdefault("GITHUB_DEPLOY_TOKEN", "")
+os.environ.setdefault("FRONTEND_REBUILD_DEBOUNCE_SECONDS", "0")
 
 import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
