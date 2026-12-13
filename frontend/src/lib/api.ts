@@ -252,6 +252,12 @@ export async function adminSaveArticle(id: string, data: ArticleUpdate): Promise
   const payload = {
     ...data,
     tags: JSON.stringify(data.tags),
+    // The editor hands over its live TipTap document (an object) once edited;
+    // the API stores body_json as a JSON string.
+    body_json:
+      typeof data.body_json === 'string' || data.body_json == null
+        ? data.body_json
+        : JSON.stringify(data.body_json),
   }
   const raw = await request<Article & { tags: unknown }>(`/admin/articles/${id}`, {
     method: 'PUT',
