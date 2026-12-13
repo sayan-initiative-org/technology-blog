@@ -302,3 +302,83 @@ async def test_diagram_source_excluded_from_seo_summary_and_tags(filename: str, 
     # The diagrams themselves are still in the body.
     langs = [n["attrs"]["language"] for n in _walk(out["doc"]) if n["type"] == "codeBlock"]
     assert langs.count("mermaid") == 2
+
+
+# ── Documents the editor would reject (TipTap discards the whole doc) ─────────
+
+def _assert_editor_valid(node: dict) -> None:
+    """The invariants that made real uploads open as an empty editor."""
+    for n in _walk(node):
+        if n.get("type") == "text":
+            assert n["text"], "empty text node"
+            types = [m["type"] for m in n.get("marks", [])]
+            assert "code" not in types or types == ["code"], f"code combined with {types}"
+
+
+async def test_markdown_code_inside_link_or_bold_keeps_only_code_mark() -> None:
+    doc = json.loads(upload_service._markdown_to_tiptap(
+        "See [`docs/page.html`](https://example.com/p) and **`make verify`** now.\n"
+    ))
+    _assert_editor_valid(doc)
+    code = [n for n in _walk(doc) if n.get("type") == "text" and n["text"] == "docs/page.html"]
+    assert code and code[0]["marks"] == [{"type": "code"}]
+
+
+async def test_markdown_blank_table_cell_has_no_empty_text_node() -> None:
+    doc = json.loads(upload_service._markdown_to_tiptap(
+        "|  | A |\n|---|---|\n| **row** | 1 |\n| | |\n"
+    ))
+    _assert_editor_valid(doc)
+    assert [n["type"] for n in doc["content"]] == ["table"]
+
+
+# ── Hand-made / generated charts (not Mermaid) in HTML ────────────────────────
+
+_CHART_PAGE = """<!DOCTYPE html><html><head>
+<style>@import url(https://fonts.example/x.css);
+:root{--pos:light-dark(#257de0,#338ced)} .pos{fill:var(--pos)} svg{width:100%}</style>
+</head><body>
+<p>Before.</p>
+<figure><div class="scroll"><svg viewBox="0 0 760 266" role="img" aria-labelledby="t">
+<title id="t">Effect of AI tools</title><rect class="pos" x="0" y="0" width="100" height="18"/>
+</svg></div></figure>
+<p>Icon <svg role="img" aria-label="GitHub" viewBox="0 0 24 24"><path d="M0 0"/></svg> link.</p>
+<svg viewBox="0 0 800 400" aria-hidden="true"><title>Decoration</title><rect/></svg>
+<p>After.</p>
+</body></html>"""
+
+
+async def test_labelled_chart_svg_kept_with_page_css_and_title_alt() -> None:
+    blocks = _blocks(_CHART_PAGE)
+    assert [b["type"] for b in blocks] == ["paragraph", "image", "paragraph", "paragraph"]
+    chart = blocks[1]
+    assert chart["attrs"]["alt"] == "Effect of AI tools"
+    xml = _svg_xml(chart)
+    # The page's classes and variables travel with the chart; @import does not.
+    assert ".pos{fill:var(--pos)}" in xml and "--pos:light-dark" in xml
+    assert "@import" not in xml and "fonts.example" not in xml
+    # Light colours to match the light panel; page CSS cannot resize the canvas.
+    assert "color-scheme:light;width:760px;height:266px" in xml
+    # Small labelled icon and aria-hidden decoration are still dropped.
+    assert "".join(n["text"] for n in blocks[2]["content"]) == "Icon  link."
+    assert "Decoration" not in json.dumps(blocks)
+
+
+# ── Markdown link schemes (same allow-list as HTML) ───────────────────────────
+
+@pytest.mark.parametrize("url", [
+    "javascript:alert(1)", "JaVaScRiPt:alert(1)", "javascript&#58;alert(1)",
+    "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==", "vbscript:msgbox(1)",
+])
+async def test_markdown_unsafe_link_keeps_text_drops_link(url: str) -> None:
+    doc = json.loads(upload_service._markdown_to_tiptap(f"Click [here](<{url}>) now.\n"))
+    texts = [n for n in _walk(doc) if n.get("type") == "text"]
+    assert "".join(n["text"] for n in texts) == "Click here now."
+    assert not any(m["type"] == "link" for n in texts for m in n.get("marks", []))
+
+
+@pytest.mark.parametrize("url", ["https://example.com/a", "mailto:a@example.com", "/relative", "#section"])
+async def test_markdown_safe_link_kept(url: str) -> None:
+    doc = json.loads(upload_service._markdown_to_tiptap(f"[here]({url})\n"))
+    marks = [m for n in _walk(doc) if n.get("type") == "text" for m in n.get("marks", [])]
+    assert marks == [{"type": "link", "attrs": {"href": url}}]

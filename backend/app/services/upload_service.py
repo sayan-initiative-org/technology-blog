@@ -132,6 +132,15 @@ def _paragraphs_to_tiptap(title: str, paragraphs: list[str]) -> str:
     return json.dumps({"type": "doc", "content": content})
 
 
+def _add_mark(node: dict, mark: dict) -> None:
+    # TipTap's code mark excludes every other mark: a text node carrying code plus
+    # a link/bold/italic fails the editor's schema and the whole document is
+    # discarded. Code wins, as on the HTML path.
+    marks = node.setdefault("marks", [])
+    if not any(m["type"] == "code" for m in marks):
+        marks.append(mark)
+
+
 def _inline_tokens_to_tiptap(tokens: list[dict]) -> list[dict]:
     nodes: list[dict] = []
     for token in tokens:
@@ -146,19 +155,23 @@ def _inline_tokens_to_tiptap(tokens: list[dict]) -> list[dict]:
             mark = "bold" if typ == "strong" else "italic"
             children = _inline_tokens_to_tiptap(token.get("children", []))
             for child in children:
-                child.setdefault("marks", []).append({"type": mark})
+                _add_mark(child, {"type": mark})
             nodes.extend(children)
         elif typ == "link":
-            href = token.get("attrs", {}).get("url", "")
+            # Same scheme allow-list as HTML uploads: a javascript:/data: link
+            # keeps its text but loses the link.
+            href = _safe_url(token.get("attrs", {}).get("url", ""), _SAFE_HREF_SCHEMES)
             children = _inline_tokens_to_tiptap(token.get("children", []))
-            for child in children:
-                child.setdefault("marks", []).append({"type": "link", "attrs": {"href": href}})
+            if href:
+                for child in children:
+                    _add_mark(child, {"type": "link", "attrs": {"href": href}})
             nodes.extend(children)
         else:
             raw = token.get("raw", "")
             if raw:
                 nodes.append({"type": "text", "text": raw})
-    return nodes
+    # Empty text nodes (e.g. a blank table cell) are invalid in the editor schema.
+    return [n for n in nodes if n["type"] != "text" or n["text"]]
 
 
 def _block_tokens_to_tiptap(tokens: list[dict]) -> list[dict]:
@@ -416,8 +429,60 @@ _MAX_SVG_CHARS = 2 * 1024 * 1024
 _SVG_DROPPED = {"script", "iframe", "object", "embed", "audio", "video", "frame", "frameset"}
 
 
+_SVG_TITLE = re.compile(r"<title[\s>]", re.IGNORECASE)
+
+
+def _view_box_size(view_box: str) -> tuple[float, float] | None:
+    parts = view_box.replace(",", " ").split()
+    try:
+        return (float(parts[2]), float(parts[3])) if len(parts) == 4 else None
+    except ValueError:
+        return None
+
+
 def _is_diagram_svg(svg: Element) -> bool:
-    return "mermaid" in svg.attrs.get("id", "").lower() or "aria-roledescription" in svg.attrs
+    """Diagrams and charts are kept; icons and decoration are dropped."""
+    if svg.attrs.get("aria-hidden", "").lower() == "true":
+        return False
+    if "mermaid" in svg.attrs.get("id", "").lower() or "aria-roledescription" in svg.attrs:
+        return True
+    # A hand-made or generated chart: labelled for screen readers and chart-sized.
+    labelled = (
+        svg.attrs.get("role") == "img"
+        or "aria-label" in svg.attrs
+        or "aria-labelledby" in svg.attrs
+        or bool(_SVG_TITLE.search(svg.raw or ""))
+    )
+    size = _view_box_size(svg.attrs.get("viewbox", ""))
+    return labelled and size is not None and size[0] >= 100 and size[1] >= 50
+
+
+# Charts written straight into a page usually take their colours, strokes and
+# fonts from the page's stylesheet (classes, CSS variables). An SVG shown as an
+# <img> cannot see that stylesheet, so it is copied into the SVG. CSS cannot run
+# code, and an SVG image never loads external resources, so @import/url() are
+# inert; @import is removed anyway.
+_STYLE_BLOCK = re.compile(r"<style\b[^>]*>(.*?)</style\s*>", re.IGNORECASE | re.DOTALL)
+_CSS_IMPORT = re.compile(r"@import\b[^;]*;?", re.IGNORECASE)
+_MAX_PAGE_CSS_CHARS = 200 * 1024
+
+
+def _page_css(html_text: str) -> str:
+    css = "\n".join(m.group(1) for m in _STYLE_BLOCK.finditer(html_text))
+    css = _CSS_IMPORT.sub("", css)
+    return css if len(css) <= _MAX_PAGE_CSS_CHARS else ""
+
+
+def _attach_page_css(el: Element, css: str) -> None:
+    """Insert the page's CSS as the first child of every captured <svg>."""
+    for child in el.children:
+        if not isinstance(child, Element):
+            continue
+        if child.tag == "svg" and child.raw:
+            open_end = child.raw.find(">") + 1
+            child.raw = f"{child.raw[:open_end]}<style>{css}</style>{child.raw[open_end:]}"
+        else:
+            _attach_page_css(child, css)
 
 
 _XMLNS_ATTR = "{http://www.w3.org/2000/xmlns/}"
@@ -465,13 +530,23 @@ def _svg_image_node(raw: str) -> dict | None:
         view_box = svg.attrib.get("viewBox", "").replace(",", " ").split()
         if len(view_box) == 4 and not svg.attrib.get("width", "").replace(".", "").isdigit():
             svg.attrib["width"], svg.attrib["height"] = view_box[2], view_box[3]
+        width, height = svg.attrib.get("width", ""), svg.attrib.get("height", "")
+        # The image sits on a light panel in both themes, so resolve light-dark()
+        # colours to light. Page CSS such as svg{width:100%} must not resize the
+        # image's own canvas: pin it to its intrinsic size.
+        style = [svg.attrib.get("style", "").rstrip("; "), "color-scheme:light"]
+        if width.replace(".", "").isdigit() and height.replace(".", "").isdigit():
+            style.append(f"width:{width}px;height:{height}px;min-width:0;max-width:none")
+        svg.attrib["style"] = ";".join(s for s in style if s)
+        title = svg.find(f"{{{_SVG_NS}}}title")
+        alt = " ".join((title.text or "").split()) if title is not None else ""
         markup = ET.tostring(svg, encoding="unicode")
     except Exception:
         logger.warning("Could not convert diagram SVG", exc_info=True)
         return None
     return {
         "type": "image",
-        "attrs": {"src": "data:image/svg+xml;charset=utf-8," + quote(markup, safe=""), "alt": "Diagram"},
+        "attrs": {"src": "data:image/svg+xml;charset=utf-8," + quote(markup, safe=""), "alt": alt or "Diagram"},
     }
 
 
@@ -584,7 +659,11 @@ def _html_blocks(children: list) -> list[dict]:
 
 
 def _html_to_tiptap(html_text: str) -> str:
-    content = _html_blocks(body_of(parse_html(html_text)).children)
+    doc = parse_html(html_text)
+    css = _page_css(html_text)
+    if css:
+        _attach_page_css(doc, css)
+    content = _html_blocks(body_of(doc).children)
     if not content:
         content = [{"type": "paragraph"}]
     return json.dumps({"type": "doc", "content": content})
