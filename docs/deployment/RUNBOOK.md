@@ -46,7 +46,7 @@ git commit -m "chore: untrack backend/.env (secrets must come from env)"
 ### 1.3 Neon Postgres
 
 1. Sign up at https://neon.tech (GitHub login).
-2. Create a project: name `techsangam`, region closest to Fly's `bom` (`ap-southeast-1` Singapore is closest).
+2. Create a project: name `techsangam`, region `ap-southeast-1` (Singapore), the same region as Fly's `sin`.
 3. Copy the **pooled connection string** (it ends `…-pooler.…neon.tech/neondb?sslmode=require`).
 4. Convert it to async form for SQLAlchemy: replace `postgresql://` with `postgresql+asyncpg://`. Save it as `DATABASE_URL`.
 
@@ -60,7 +60,7 @@ git commit -m "chore: untrack backend/.env (secrets must come from env)"
    ```bash
    cd backend
    flyctl apps create techsangam-api --org personal
-   flyctl volumes create uploads_data --region bom --size 1 --app techsangam-api
+   flyctl volumes create uploads_data --region sin --size 1 --app techsangam-api
    ```
 
 5. Set production secrets (replace placeholders with real values):
@@ -539,7 +539,7 @@ See `docs/cost/` for live projections with traffic assumptions.
 - **Tax/GST:** If the blog monetizes (ads, sponsorships, courses), register for GST and comply with TDS on payments.
 
 ### Performance & routing
-- **Latency:** Cloudflare Pages + Fly.io (Bangalore region: `bom`) + Neon Singapore gives optimal latency from India (~20–50ms).
+- **Latency:** Cloudflare Pages + Fly.io (Singapore region: `sin`, co-located with Neon Singapore) gives good latency from India (~50–80ms); Fly retired `bom` (Mumbai) for new machines.
 - **CDN caching:** Cloudflare free tier caches HTML by default. Aggressive caching of `/api/articles/*` via Cloudflare Workers can extend before Neon tipping point.
 - **India-specific edge:** Cloudflare's India PoPs are available; enable "Auto Min TLS" and HTTP/3 for best performance.
 
