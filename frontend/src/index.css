@@ -197,6 +197,14 @@
   color: inherit;
 }
 
+/* Diagrams imported as rendered SVG keep their exported colours (usually dark
+   text on transparent), so show them on a light panel in both themes. */
+.prose-article img[src^="data:image/svg+xml"] {
+  @apply mx-auto rounded-md p-4;
+  background-color: #ffffff;
+  height: auto;
+}
+
 .prose-article .mermaid-error {
   @apply w-full rounded-md border border-destructive p-4 text-sm;
 }

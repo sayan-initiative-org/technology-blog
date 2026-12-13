@@ -10,6 +10,7 @@ import {
 } from '@/lib/api'
 import { queryKeys } from '@/lib/queryKeys'
 import { RichEditor } from '@/components/admin/RichEditor'
+import { ArticlePreview, EditPreviewToggle } from '@/components/article/ArticlePreview'
 import { ArticleMetadataForm } from '@/components/admin/ArticleMetadataForm'
 import { cn } from '@/lib/utils'
 import type { ArticleMetadataFormValues } from '@/schemas/article'
@@ -21,6 +22,7 @@ export function AdminEditorPage() {
   const queryClient = useQueryClient()
 
   const [bodyJson, setBodyJson] = useState<unknown>(null)
+  const [mode, setMode] = useState<'edit' | 'preview'>('edit')
   const [toast, setToast] = useState<string | null>(null)
   const [staleWarning, setStaleWarning] = useState(false)
   const lastSavedUpdatedAt = useRef<string | null>(null)
@@ -245,8 +247,18 @@ export function AdminEditorPage() {
       )}
 
       <div className="flex flex-col lg:flex-row gap-8">
-        <div className="flex-1 min-w-0">
-          <RichEditor value={bodyJson ?? article.body_json} onChange={setBodyJson} />
+        <div className="flex-1 min-w-0 space-y-4">
+          <EditPreviewToggle mode={mode} onChange={setMode} />
+          {/* Keep the editor mounted while previewing so cursor and undo history survive. */}
+          <div className={cn(mode === 'preview' && 'hidden')}>
+            <RichEditor value={bodyJson ?? article.body_json} onChange={setBodyJson} />
+          </div>
+          {mode === 'preview' && (
+            <ArticlePreview
+              title={getMetadataValues.current?.().title || article.title}
+              bodyJson={bodyJson ?? article.body_json}
+            />
+          )}
         </div>
 
         <aside className="w-full lg:w-80 shrink-0">

@@ -12,6 +12,7 @@ import {
 } from '@/lib/api'
 import { queryKeys } from '@/lib/queryKeys'
 import { RichEditor } from '@/components/admin/RichEditor'
+import { ArticlePreview, EditPreviewToggle } from '@/components/article/ArticlePreview'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -32,6 +33,7 @@ export function ContributorEditorPage() {
 
   const [articleId, setArticleId] = useState<string | null>(isNew ? null : (id ?? null))
   const [title, setTitle] = useState('Untitled')
+  const [mode, setMode] = useState<'edit' | 'preview'>('edit')
   const [summary, setSummary] = useState('')
   const [bodyJson, setBodyJson] = useState<unknown>(null)
   const [saveMsg, setSaveMsg] = useState<string | null>(null)
@@ -260,11 +262,16 @@ export function ContributorEditorPage() {
           />
         </div>
 
-        <RichEditor
-          value={bodyJson}
-          editable={!isReadOnly}
-          onChange={(json) => { setBodyJson(json); isDirty.current = true }}
-        />
+        <EditPreviewToggle mode={mode} onChange={setMode} />
+        {/* Keep the editor mounted while previewing so cursor and undo history survive. */}
+        <div className={mode === 'preview' ? 'hidden' : undefined}>
+          <RichEditor
+            value={bodyJson}
+            editable={!isReadOnly}
+            onChange={(json) => { setBodyJson(json); isDirty.current = true }}
+          />
+        </div>
+        {mode === 'preview' && <ArticlePreview title={title} bodyJson={bodyJson} />}
       </div>
     </div>
   )
