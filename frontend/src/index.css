@@ -180,3 +180,28 @@
 .prose-article tr:nth-child(even) td {
   background-color: color-mix(in srgb, var(--muted) 30%, transparent);
 }
+
+.prose-article .mermaid-diagram {
+  @apply my-6 flex justify-center overflow-x-auto;
+}
+
+.prose-article .mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.prose-article .mermaid-error {
+  @apply w-full rounded-md border border-destructive p-4 text-sm;
+}
+
+.prose-article .mermaid-error-title {
+  @apply mb-1 font-semibold text-destructive;
+}
+
+.prose-article .mermaid-error-message {
+  @apply mb-2 text-muted-foreground;
+}
+
+.prose-article .mermaid-error pre {
+  @apply mb-0;
+}

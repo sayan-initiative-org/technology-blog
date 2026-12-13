@@ -23,16 +23,24 @@ jobs:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       PR_APP: techsangam-api-pr-${{ github.event.pull_request.number }}
     steps:
+      - name: Skip preview deploy (FLY_API_TOKEN not configured)
+        if: env.FLY_API_TOKEN == ''
+        run: echo "::notice::FLY_API_TOKEN not set — backend preview deploy skipped."
+
       - uses: actions/checkout@v4
+        if: env.FLY_API_TOKEN != ''
 
       - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: env.FLY_API_TOKEN != ''
 
       - name: Create app if missing
+        if: env.FLY_API_TOKEN != ''
         run: |
           flyctl apps list --json | grep -q "\"$PR_APP\"" \
             || flyctl apps create "$PR_APP" --org personal
 
       - name: Set preview secrets
+        if: env.FLY_API_TOKEN != ''
         working-directory: backend
         run: |
           flyctl secrets set --app "$PR_APP" --stage \
@@ -44,10 +52,12 @@ jobs:
             CORS_ORIGINS='["https://*.pages.dev","http://localhost:5173"]'
 
       - name: Deploy preview
+        if: env.FLY_API_TOKEN != ''
         working-directory: backend
         run: flyctl deploy --app "$PR_APP" --remote-only --wait-timeout 300
 
       - name: Comment preview URL on PR
+        if: env.FLY_API_TOKEN != ''
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           header: preview-backend
@@ -68,11 +78,14 @@ jobs:
       PR_APP: techsangam-api-pr-${{ github.event.pull_request.number }}
     steps:
       - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: env.FLY_API_TOKEN != ''
 
       - name: Destroy preview app
+        if: env.FLY_API_TOKEN != ''
         run: flyctl apps destroy "$PR_APP" --yes || true
 
       - name: Update PR comment
+        if: env.FLY_API_TOKEN != ''
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           header: preview-backend

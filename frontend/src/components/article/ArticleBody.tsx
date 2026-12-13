@@ -9,7 +9,8 @@ import Table from '@tiptap/extension-table'
 import TableRow from '@tiptap/extension-table-row'
 import TableHeader from '@tiptap/extension-table-header'
 import TableCell from '@tiptap/extension-table-cell'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { useMermaid } from './useMermaid'
 
 const extensions = [
   StarterKit.configure({ codeBlock: false, blockquote: false, heading: false }),
@@ -47,8 +48,12 @@ export function ArticleBody({ bodyJson }: ArticleBodyProps) {
     }
   }, [bodyJson])
 
+  const articleRef = useRef<HTMLElement>(null)
+  useMermaid(articleRef, html)
+
   return (
     <article
+      ref={articleRef}
       className="prose-article"
       aria-label="Article content"
       dangerouslySetInnerHTML={{ __html: html }}

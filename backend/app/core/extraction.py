@@ -13,6 +13,7 @@ class ExtractedDocument:
     body_text: str  # plain text of full body
     body_paragraphs: list[str] = field(default_factory=list)  # ordered paragraph strings
     raw_markdown: str | None = None  # preserved only for .md uploads
+    raw_html: str | None = None  # preserved only for .html/.htm uploads
 
 
 class ExtractionService(ABC):
@@ -35,6 +36,10 @@ class LocalExtractionService(ExtractionService):
         elif ext == ".md":
             return await anyio.to_thread.run_sync(
                 lambda: self._extract_markdown(file_path)
+            )
+        elif ext in (".html", ".htm"):
+            return await anyio.to_thread.run_sync(
+                lambda: self._extract_html(file_path)
             )
         else:
             raise ValueError(f"Unsupported extension: {ext}")
@@ -110,4 +115,23 @@ class LocalExtractionService(ExtractionService):
             body_text=body_text,
             body_paragraphs=[],
             raw_markdown=body,
+        )
+
+    def _extract_html(self, path: Path) -> ExtractedDocument:
+        from app.core.html_parser import parse_html, text_blocks
+
+        with open(path, "r", encoding="utf-8") as f:
+            content = f.read()
+
+        doc = parse_html(content)
+        h1 = doc.find("h1")
+        title_el = doc.find("title")
+        title = (h1.text().strip() if h1 else "") or (title_el.text().strip() if title_el else "") or None
+
+        paragraphs = text_blocks(doc)
+        return ExtractedDocument(
+            title=title,
+            body_text="\n".join(paragraphs),
+            body_paragraphs=paragraphs,
+            raw_html=content,
         )

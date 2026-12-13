@@ -10,6 +10,7 @@ import mistune
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.extraction import ExtractionService
+from app.core.html_parser import Element, body_of, parse_html
 from app.dao import article_dao
 from app.models.article import Article
 from app.services.exceptions import ExtractionFailed, InvalidFile
@@ -243,6 +244,209 @@ def _markdown_to_tiptap(markdown_text: str) -> str:
     return json.dumps({"type": "doc", "content": content})
 
 
+# ---------------------------------------------------------------------------
+# HTML → TipTap
+#
+# Uploaded HTML is never stored or rendered as HTML. It is mapped onto the same
+# TipTap node set the Markdown path produces; anything outside that set
+# (scripts, styles, event handlers, unknown attributes) cannot be represented
+# and is dropped. Link/image URLs are additionally scheme-checked.
+# ---------------------------------------------------------------------------
+
+_URL_SCHEME = re.compile(r"^([a-z][a-z0-9+.\-]*):")
+_SAFE_HREF_SCHEMES = {"http", "https", "mailto"}
+_SAFE_SRC_SCHEMES = {"http", "https"}
+
+
+def _safe_url(url: str, allowed_schemes: set[str]) -> str | None:
+    # Browsers ignore ASCII whitespace/control chars inside schemes ("java\tscript:").
+    compact = "".join(ch for ch in url if ord(ch) > 0x20).lower()
+    if not compact:
+        return None
+    match = _URL_SCHEME.match(compact)
+    if match and match.group(1) not in allowed_schemes:
+        return None
+    return url.strip()
+
+
+_CONTAINER_TAGS = {
+    "html", "body", "#root", "div", "section", "article", "main", "header",
+    "footer", "aside", "nav", "figure", "figcaption", "details", "summary",
+    "center", "p", "address", "dl", "dt", "dd",
+}
+_SKIP_TAGS = {"head", "title", "meta", "link", "base", "colgroup", "col", "caption"}
+_BOLD_TAGS = {"strong", "b"}
+_ITALIC_TAGS = {"em", "i", "cite"}
+_CODE_TAGS = {"code", "kbd", "samp", "tt"}
+_STRIKE_TAGS = {"s", "del", "strike"}
+_BLOCK_TAGS = {
+    "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "blockquote", "pre",
+    "table", "hr", "img",
+} | _CONTAINER_TAGS
+
+
+def _html_inline(children: list, marks: list[dict]) -> list[dict]:
+    nodes: list[dict] = []
+    for child in children:
+        if isinstance(child, str):
+            text = re.sub(r"\s+", " ", child)
+            if text:
+                node: dict = {"type": "text", "text": text}
+                if marks:
+                    node["marks"] = [dict(m) for m in marks]
+                nodes.append(node)
+            continue
+        tag = child.tag
+        if tag in _SKIP_TAGS or tag == "img":
+            continue
+        if tag == "br":
+            nodes.append({"type": "hardBreak"})
+            continue
+        if tag in _CODE_TAGS:
+            # TipTap's code mark excludes all other marks.
+            nodes.extend(_html_inline(child.children, [{"type": "code"}]))
+            continue
+        extra: dict | None = None
+        if tag in _BOLD_TAGS:
+            extra = {"type": "bold"}
+        elif tag in _ITALIC_TAGS:
+            extra = {"type": "italic"}
+        elif tag in _STRIKE_TAGS:
+            extra = {"type": "strike"}
+        elif tag == "a":
+            href = _safe_url(child.attrs.get("href", ""), _SAFE_HREF_SCHEMES)
+            if href:
+                extra = {"type": "link", "attrs": {"href": href}}
+        inner_marks = marks
+        if extra and not any(m["type"] == "code" for m in marks):
+            inner_marks = [m for m in marks if m["type"] != extra["type"]] + [extra]
+        nodes.extend(_html_inline(child.children, inner_marks))
+    return nodes
+
+
+def _trim_inline(nodes: list[dict]) -> list[dict]:
+    """Strip edge whitespace and drop empty text nodes (TipTap rejects them)."""
+    while nodes and nodes[0]["type"] == "hardBreak":
+        nodes.pop(0)
+    while nodes and nodes[-1]["type"] == "hardBreak":
+        nodes.pop()
+    if nodes and nodes[0]["type"] == "text":
+        nodes[0]["text"] = nodes[0]["text"].lstrip()
+    if nodes and nodes[-1]["type"] == "text":
+        nodes[-1]["text"] = nodes[-1]["text"].rstrip()
+    return [n for n in nodes if n["type"] != "text" or n["text"]]
+
+
+def _code_language(pre: Element) -> str | None:
+    classes = list(pre.classes())
+    for child in pre.children:
+        if isinstance(child, Element) and child.tag == "code":
+            classes += child.classes()
+    for cls in classes:
+        if cls == "mermaid":
+            return "mermaid"
+        if cls.startswith(("language-", "lang-")):
+            return cls.split("-", 1)[1] or None
+    return None
+
+
+def _table_rows(table: Element) -> list[Element]:
+    rows: list[Element] = []
+    for child in table.children:
+        if isinstance(child, Element):
+            if child.tag == "tr":
+                rows.append(child)
+            elif child.tag in ("thead", "tbody", "tfoot"):
+                rows.extend(c for c in child.children if isinstance(c, Element) and c.tag == "tr")
+    return rows
+
+
+def _html_block(el: Element) -> list[dict]:
+    tag = el.tag
+    if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
+        content = _trim_inline(_html_inline(el.children, []))
+        if not content:
+            return []
+        return [{"type": "heading", "attrs": {"level": min(int(tag[1]), 3)}, "content": content}]
+    if tag in ("ul", "ol"):
+        items: list[dict] = []
+        for li in el.children:
+            if not isinstance(li, Element):
+                continue
+            item_content = _html_blocks(li.children if li.tag == "li" else [li])
+            if not item_content:
+                continue
+            if item_content[0]["type"] != "paragraph":
+                item_content.insert(0, {"type": "paragraph"})
+            items.append({"type": "listItem", "content": item_content})
+        if not items:
+            return []
+        return [{"type": "orderedList" if tag == "ol" else "bulletList", "content": items}]
+    if tag == "blockquote":
+        inner = _html_blocks(el.children)
+        return [{"type": "blockquote", "content": inner}] if inner else []
+    if tag == "pre":
+        text = el.text().strip("\n")
+        node: dict = {"type": "codeBlock", "attrs": {"language": _code_language(el)}}
+        if text:
+            node["content"] = [{"type": "text", "text": text}]
+        return [node]
+    if tag == "table":
+        rows: list[dict] = []
+        for tr in _table_rows(el):
+            cells = []
+            for cell in tr.children:
+                if not isinstance(cell, Element) or cell.tag not in ("td", "th"):
+                    continue
+                cells.append({
+                    "type": "tableHeader" if cell.tag == "th" else "tableCell",
+                    "attrs": {"colspan": 1, "rowspan": 1, "colwidth": None},
+                    "content": _html_blocks(cell.children) or [{"type": "paragraph"}],
+                })
+            if cells:
+                rows.append({"type": "tableRow", "content": cells})
+        return [{"type": "table", "content": rows}] if rows else []
+    if tag == "hr":
+        return [{"type": "horizontalRule"}]
+    if tag == "img":
+        src = _safe_url(el.attrs.get("src", ""), _SAFE_SRC_SCHEMES)
+        if not src:
+            return []
+        return [{"type": "image", "attrs": {"src": src, "alt": el.attrs.get("alt") or None}}]
+    # Containers (div, section, p, …): recurse.
+    return _html_blocks(el.children)
+
+
+def _html_blocks(children: list) -> list[dict]:
+    """Group inline runs into paragraphs; map block elements to TipTap blocks."""
+    nodes: list[dict] = []
+    run: list = []
+
+    def flush() -> None:
+        content = _trim_inline(_html_inline(run, []))
+        if content:
+            nodes.append({"type": "paragraph", "content": content})
+        run.clear()
+
+    for child in children:
+        if isinstance(child, Element) and child.tag in _SKIP_TAGS:
+            continue
+        if isinstance(child, Element) and child.tag in _BLOCK_TAGS:
+            flush()
+            nodes.extend(_html_block(child))
+        else:
+            run.append(child)
+    flush()
+    return nodes
+
+
+def _html_to_tiptap(html_text: str) -> str:
+    content = _html_blocks(body_of(parse_html(html_text)).children)
+    if not content:
+        content = [{"type": "paragraph"}]
+    return json.dumps({"type": "doc", "content": content})
+
+
 async def process_upload(
     db: AsyncSession,
     content: bytes,
@@ -270,6 +474,12 @@ async def process_upload(
         except UnicodeDecodeError:
             logger.warning("UTF-8 decode failure for markdown: filename=%s", original_filename)
             raise InvalidFile(code="invalid_format", message="Invalid markdown file encoding")
+    if ext in (".html", ".htm"):
+        try:
+            content.decode("utf-8")
+        except UnicodeDecodeError:
+            logger.warning("UTF-8 decode failure for HTML: filename=%s", original_filename)
+            raise InvalidFile(code="invalid_format", message="Invalid HTML file encoding")
 
     with tempfile.NamedTemporaryFile(suffix=ext, delete=True) as tmp:
         tmp.write(content)
@@ -285,6 +495,8 @@ async def process_upload(
 
     if extracted.raw_markdown is not None:
         body_json = _markdown_to_tiptap(extracted.raw_markdown)
+    elif extracted.raw_html is not None:
+        body_json = _html_to_tiptap(extracted.raw_html)
     else:
         body_json = _paragraphs_to_tiptap(title, extracted.body_paragraphs)
 
