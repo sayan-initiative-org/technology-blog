@@ -33,14 +33,15 @@ export function ArticleBody({ bodyJson }: ArticleBodyProps) {
   const html = useMemo(() => {
     try {
       const doc = typeof bodyJson === 'string' ? JSON.parse(bodyJson) : bodyJson
-      const typedDoc = doc as { type: string; content?: Array<{ type: string; attrs?: { level?: number } }> }
-      // Drop the leading h1 — the page header already renders the title
+      let typedDoc = doc as { type: string; content?: Array<{ type: string; attrs?: { level?: number } }> }
+      // Drop the leading h1 — the page header already renders the title.
+      // Copy rather than mutate: the editor preview passes its live document.
       if (
         Array.isArray(typedDoc.content) &&
         typedDoc.content[0]?.type === 'heading' &&
         typedDoc.content[0]?.attrs?.level === 1
       ) {
-        typedDoc.content = typedDoc.content.slice(1)
+        typedDoc = { ...typedDoc, content: typedDoc.content.slice(1) }
       }
       return generateHTML(typedDoc as Parameters<typeof generateHTML>[0], extensions)
     } catch {
