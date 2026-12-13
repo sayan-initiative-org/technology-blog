@@ -4,13 +4,13 @@ import { Upload, FileText } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { adminUploadDocument, ApiError } from '@/lib/api'
 
-const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.md']
+const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.md', '.html', '.htm']
 const MAX_SIZE_BYTES = 25 * 1024 * 1024
 
 function validateFile(file: File): string | null {
   const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`
   if (!ACCEPTED_EXTENSIONS.includes(ext)) {
-    return 'Only PDF, DOCX, and Markdown files are supported.'
+    return 'Only PDF, DOCX, Markdown, and HTML files are supported.'
   }
   if (file.size > MAX_SIZE_BYTES) {
     return 'File must be under 25 MB.'
@@ -87,7 +87,7 @@ export function DocumentUploader() {
         <input
           ref={inputRef}
           type="file"
-          accept=".pdf,.docx,.md"
+          accept=".pdf,.docx,.md,.html,.htm"
           className="sr-only"
           aria-label="Upload document file"
           onChange={handleInputChange}
@@ -127,7 +127,7 @@ export function DocumentUploader() {
             <p className="text-sm font-medium text-foreground">
               {selectedFile ? selectedFile.name : 'Drag & drop or click to upload'}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">PDF, DOCX, or Markdown — max 25 MB</p>
+            <p className="mt-1 text-xs text-muted-foreground">PDF, DOCX, Markdown, or HTML — max 25 MB</p>
           </>
         )}
       </div>

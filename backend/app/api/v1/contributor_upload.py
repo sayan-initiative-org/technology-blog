@@ -31,7 +31,7 @@ _FORMAT_MAP = {
 }
 
 _MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB
-_ALLOWED_EXTENSIONS = {".pdf", ".docx", ".md"}
+_ALLOWED_EXTENSIONS = {".pdf", ".docx", ".md", ".html", ".htm"}
 
 
 @router.get(
@@ -67,9 +67,9 @@ async def download_template(format: str) -> FileResponse:
 
 @router.post(
     "/contributor/upload",
-    summary="Upload a PDF, DOCX, or Markdown file and create a draft article",
+    summary="Upload a PDF, DOCX, Markdown, or HTML file and create a draft article",
     description=(
-        "Accepts a .pdf, .docx, or .md file upload (max 25 MB). "
+        "Accepts a .pdf, .docx, .md, or .html file upload (max 25 MB). "
         "Validates extension, size, and magic bytes/encoding. "
         "Extracts title and TipTap body JSON, persists a draft Article record owned by "
         "the current contributor, and returns `{\"draft_id\": \"<uuid>\"}`. "
@@ -94,7 +94,7 @@ async def upload_file(
     if ext not in _ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "invalid_extension", "message": "Only .pdf, .docx, and .md files are accepted"},
+            detail={"code": "invalid_extension", "message": "Only .pdf, .docx, .md, and .html files are accepted"},
         )
 
     content = await file.read()
