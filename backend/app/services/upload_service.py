@@ -48,6 +48,10 @@ _STOPWORDS = {
 
 
 _MD_SYNTAX = re.compile(r"^#{1,6}\s+|[*_`>#-]|\[[^\]]*\]\([^)]*\)")
+# Fenced ```mermaid blocks are diagram source, not prose: keep them out of SEO text.
+_MERMAID_FENCE = re.compile(
+    r"^[ \t]*(`{3,}|~{3,})[ \t]*mermaid\b.*?^[ \t]*\1[ \t]*$", re.MULTILINE | re.DOTALL
+)
 
 
 def _plain_text_body(paragraphs: list[str], body_text: str, title: str) -> str:
@@ -59,7 +63,8 @@ def _plain_text_body(paragraphs: list[str], body_text: str, title: str) -> str:
     if paragraphs:
         lines = paragraphs
     else:
-        lines = [_MD_SYNTAX.sub("", line).strip() for line in body_text.splitlines()]
+        prose = _MERMAID_FENCE.sub("", body_text)
+        lines = [_MD_SYNTAX.sub("", line).strip() for line in prose.splitlines()]
 
     body = " ".join(line.strip() for line in lines if line.strip() and line.strip() != title)
     return re.sub(r"\s+", " ", body).strip()

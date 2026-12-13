@@ -184,6 +184,18 @@ def body_of(doc: Element) -> Element:
     return doc.find("body") or doc
 
 
+def _is_diagram(el: Element) -> bool:
+    """Mermaid source/rendered diagram containers: not prose, so not SEO text."""
+    def mermaid(e: Element) -> bool:
+        return bool({"mermaid", "language-mermaid"} & set(e.classes()))
+
+    if el.tag == "svg" or mermaid(el):
+        return True
+    return el.tag == "pre" and any(
+        isinstance(c, Element) and c.tag == "code" and mermaid(c) for c in el.children
+    )
+
+
 def text_blocks(doc: Element) -> list[str]:
     """Ordered, whitespace-collapsed plain-text blocks of the document body."""
     blocks: list[str] = []
@@ -201,6 +213,8 @@ def text_blocks(doc: Element) -> list[str]:
                 loose.append(child)
             elif child.tag in ("head", "title"):
                 continue
+            elif _is_diagram(child):
+                flush()
             elif child.tag in _TEXT_BLOCKS:
                 flush()
                 text = " ".join(child.text().split())

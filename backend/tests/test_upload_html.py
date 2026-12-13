@@ -269,3 +269,36 @@ async def test_oversized_svg_is_skipped() -> None:
         {"type": "paragraph", "content": [{"type": "text", "text": "before"}]},
         {"type": "paragraph", "content": [{"type": "text", "text": "after"}]},
     ]
+
+
+# ── Diagram source stays out of the auto-generated summary and tags ───────────
+
+_DIAGRAM_WORDS = ("graph", "-->", "sequencediagram", "flowchart", "upload", "parse")
+
+
+@pytest.mark.parametrize("filename, content", [
+    ("diagrams.md",
+     "# Diagrams\n\nProse about caching layers.\n\n"
+     "```mermaid\ngraph LR\n  Upload --> Parse\n```\n\n"
+     "~~~mermaid\nsequenceDiagram\n  Upload->>Parse: go\n~~~\n\n"
+     "More prose about caching.\n"),
+    ("diagrams.html",
+     '<h1>Diagrams</h1><p>Prose about caching layers.</p>'
+     '<div class="mermaid">graph LR\n  Upload --> Parse</div>'
+     '<pre><code class="language-mermaid">flowchart TD\n  Upload --> Parse</code></pre>'
+     '<svg id="mermaid-9" viewBox="0 0 1 1"><text>Upload Parse</text></svg>'
+     '<p>More prose about caching.</p>'),
+])
+async def test_diagram_source_excluded_from_seo_summary_and_tags(filename: str, content: str) -> None:
+    out = await _upload(content.encode("utf-8"), filename)
+    summary = out["article"].summary.lower()
+    tags = json.loads(out["article"].tags)
+
+    assert summary.startswith("prose about caching layers.")
+    assert "caching" in tags
+    for word in _DIAGRAM_WORDS:
+        assert word not in summary, f"{word!r} leaked into summary: {summary!r}"
+        assert word not in tags, f"{word!r} leaked into tags: {tags!r}"
+    # The diagrams themselves are still in the body.
+    langs = [n["attrs"]["language"] for n in _walk(out["doc"]) if n["type"] == "codeBlock"]
+    assert langs.count("mermaid") == 2
