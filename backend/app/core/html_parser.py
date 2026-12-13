@@ -15,7 +15,7 @@ from html.parser import HTMLParser
 # Elements whose content is discarded entirely.
 DROPPED_TAGS = frozenset({
     "script", "style", "iframe", "object", "embed", "noscript", "template",
-    "svg", "math", "form", "frame", "frameset", "canvas", "audio", "video",
+    "math", "form", "frame", "frameset", "canvas", "audio", "video",
     "select", "textarea", "button", "applet",
 })
 
@@ -47,6 +47,9 @@ class Element:
     tag: str
     attrs: dict[str, str] = field(default_factory=dict)
     children: list[Element | str] = field(default_factory=list)
+    # Only set for <svg>: its original markup. SVG content is never parsed into
+    # the text tree; callers decide whether to keep it (see upload_service).
+    raw: str | None = None
 
     def text(self) -> str:
         return "".join(c if isinstance(c, str) else c.text() for c in self.children)
@@ -66,11 +69,23 @@ class Element:
 
 
 class _TreeBuilder(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, content: str) -> None:
         super().__init__(convert_charrefs=True)
         self.root = Element("#root")
         self._stack: list[Element] = [self.root]
         self._skip_depth = 0
+        self._content = content
+        self._line_starts = [0]
+        for i, ch in enumerate(content):
+            if ch == "\n":
+                self._line_starts.append(i + 1)
+        self._svg: Element | None = None
+        self._svg_start = 0
+        self._svg_depth = 0
+
+    def _abs_pos(self) -> int:
+        line, col = self.getpos()
+        return self._line_starts[line - 1] + col
 
     def _close_until(self, tags: set[str], stop_at: set[str]) -> None:
         """Pop the innermost open element in ``tags`` unless a ``stop_at`` is hit first."""
@@ -83,6 +98,10 @@ class _TreeBuilder(HTMLParser):
                 return
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self._svg is not None:
+            if tag == "svg":
+                self._svg_depth += 1
+            return
         if self._skip_depth:
             if tag not in VOID_TAGS:
                 self._skip_depth += 1
@@ -101,6 +120,16 @@ class _TreeBuilder(HTMLParser):
         elif tag == "tr":
             self._close_until({"tr"}, stop_at={"table"})
 
+        if tag == "svg":
+            # Keep the attributes needed to recognise diagram SVGs; capture the
+            # markup on the matching end tag.
+            svg_attrs = {k: v for k, v in attrs if k in ("id", "class", "aria-roledescription") and v}
+            self._svg = Element("svg", svg_attrs)
+            self._svg_start = self._abs_pos()
+            self._svg_depth = 1
+            self._stack[-1].children.append(self._svg)
+            return
+
         kept = {k: v for k, v in attrs if k in _KEPT_ATTRS and v is not None}
         el = Element(tag, kept)
         self._stack[-1].children.append(el)
@@ -108,6 +137,10 @@ class _TreeBuilder(HTMLParser):
             self._stack.append(el)
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self._svg is not None:
+            return  # self-closing element inside an SVG: part of the raw markup
+        if tag == "svg":
+            return  # empty <svg/>: nothing to keep
         self.handle_starttag(tag, attrs)
         if tag not in VOID_TAGS and not self._skip_depth and self._stack[-1].tag == tag:
             self._stack.pop()
@@ -115,6 +148,14 @@ class _TreeBuilder(HTMLParser):
             self._skip_depth -= 1
 
     def handle_endtag(self, tag: str) -> None:
+        if self._svg is not None:
+            if tag == "svg":
+                self._svg_depth -= 1
+                if self._svg_depth == 0:
+                    end = self._content.find(">", self._abs_pos()) + 1
+                    self._svg.raw = self._content[self._svg_start:end]
+                    self._svg = None
+            return
         if self._skip_depth:
             if tag not in VOID_TAGS:
                 self._skip_depth -= 1
@@ -126,13 +167,13 @@ class _TreeBuilder(HTMLParser):
         # Stray end tag with no matching open element: ignore.
 
     def handle_data(self, data: str) -> None:
-        if self._skip_depth or not data:
+        if self._svg is not None or self._skip_depth or not data:
             return
         self._stack[-1].children.append(data)
 
 
 def parse_html(content: str) -> Element:
-    builder = _TreeBuilder()
+    builder = _TreeBuilder(content)
     builder.feed(content)
     builder.close()
     return builder.root

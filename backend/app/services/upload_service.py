@@ -4,7 +4,12 @@ import json
 import logging
 import re
 import tempfile
+import textwrap
+import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import quote
+
+import html5lib
 import mistune
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -350,6 +355,121 @@ def _code_language(pre: Element) -> str | None:
     return None
 
 
+# --- Mermaid in HTML --------------------------------------------------------
+
+def _is_mermaid(el: Element) -> bool:
+    classes = el.classes()
+    return "mermaid" in classes or "language-mermaid" in classes
+
+
+def _mermaid_source(el: Element) -> str:
+    """
+    Diagram source as Mermaid itself would read it from the page: text with
+    ``<br>`` kept as markup (Mermaid supports it in labels), then dedented,
+    since HTML authors usually indent the source inside its container.
+    """
+    def walk(children: list) -> str:
+        parts: list[str] = []
+        for child in children:
+            if isinstance(child, str):
+                parts.append(child)
+            elif child.tag == "br":
+                parts.append("<br/>")
+            elif child.tag != "svg":
+                parts.append(walk(child.children))
+        return "".join(parts)
+
+    return textwrap.dedent(walk(el.children)).strip()
+
+
+def _find_svg(el: Element) -> Element | None:
+    for child in el.children:
+        if isinstance(child, Element):
+            if child.tag == "svg":
+                return child
+            found = _find_svg(child)
+            if found is not None:
+                return found
+    return None
+
+
+# --- Rendered diagram SVGs ---------------------------------------------------
+#
+# HTML exported by Typora/Obsidian/VS Code contains diagrams already rendered
+# to <svg>, with no Mermaid source left. They are kept as an <img> with an SVG
+# data URI: browsers never run scripts or load external resources for SVG shown
+# through <img>, which is the security boundary. The stripping below is defence
+# in depth. html5lib turns the HTML-serialised SVG (lowercased names, <br>,
+# &nbsp;) into a well-formed XML tree, which an SVG image requires.
+
+_SVG_NS = "http://www.w3.org/2000/svg"
+ET.register_namespace("", _SVG_NS)
+ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
+ET.register_namespace("html", "http://www.w3.org/1999/xhtml")
+
+_MAX_SVG_CHARS = 2 * 1024 * 1024
+_SVG_DROPPED = {"script", "iframe", "object", "embed", "audio", "video", "frame", "frameset"}
+
+
+def _is_diagram_svg(svg: Element) -> bool:
+    return "mermaid" in svg.attrs.get("id", "").lower() or "aria-roledescription" in svg.attrs
+
+
+_XMLNS_ATTR = "{http://www.w3.org/2000/xmlns/}"
+
+
+def _clean_svg_attrs(el: ET.Element) -> None:
+    for key in list(el.attrib):
+        local = key.rsplit("}", 1)[-1].lower()
+        if (
+            # html5lib keeps xmlns/xmlns:xlink as attributes in the reserved
+            # xmlns namespace; serialising those yields invalid XML (browsers
+            # then refuse the image). ElementTree writes the declarations itself.
+            key.startswith(_XMLNS_ATTR)
+            or local.startswith("on")
+            or (local == "href" and not el.attrib[key].strip().startswith("#"))
+        ):
+            del el.attrib[key]
+
+
+def _sanitize_svg_tree(parent: ET.Element) -> None:
+    for el in list(parent):
+        if not isinstance(el.tag, str):  # comments / processing instructions
+            parent.remove(el)
+            continue
+        if el.tag.rsplit("}", 1)[-1].lower() in _SVG_DROPPED:
+            parent.remove(el)
+            continue
+        _clean_svg_attrs(el)
+        _sanitize_svg_tree(el)
+
+
+def _svg_image_node(raw: str) -> dict | None:
+    if len(raw) > _MAX_SVG_CHARS:
+        logger.warning("Skipping oversized diagram SVG: %d chars", len(raw))
+        return None
+    try:
+        fragment = html5lib.parseFragment(raw, treebuilder="etree", namespaceHTMLElements=True)
+        svg = next((c for c in fragment if c.tag == f"{{{_SVG_NS}}}svg"), None)
+        if svg is None:
+            return None
+        _clean_svg_attrs(svg)
+        _sanitize_svg_tree(svg)
+        # Mermaid emits width="100%"; give the image an intrinsic size from the
+        # viewBox so CSS can scale it down without blowing it up.
+        view_box = svg.attrib.get("viewBox", "").replace(",", " ").split()
+        if len(view_box) == 4 and not svg.attrib.get("width", "").replace(".", "").isdigit():
+            svg.attrib["width"], svg.attrib["height"] = view_box[2], view_box[3]
+        markup = ET.tostring(svg, encoding="unicode")
+    except Exception:
+        logger.warning("Could not convert diagram SVG", exc_info=True)
+        return None
+    return {
+        "type": "image",
+        "attrs": {"src": "data:image/svg+xml;charset=utf-8," + quote(markup, safe=""), "alt": "Diagram"},
+    }
+
+
 def _table_rows(table: Element) -> list[Element]:
     rows: list[Element] = []
     for child in table.children:
@@ -363,6 +483,19 @@ def _table_rows(table: Element) -> list[Element]:
 
 def _html_block(el: Element) -> list[dict]:
     tag = el.tag
+    if tag == "svg":  # only reached for diagram SVGs (see _html_blocks)
+        node = _svg_image_node(el.raw or "")
+        return [node] if node else []
+    if _is_mermaid(el) and tag != "pre":
+        svg = _find_svg(el)
+        if svg is not None:  # already rendered by an exporter
+            node = _svg_image_node(svg.raw or "")
+            return [node] if node else []
+        source = _mermaid_source(el)
+        if not source:
+            return []
+        return [{"type": "codeBlock", "attrs": {"language": "mermaid"},
+                 "content": [{"type": "text", "text": source}]}]
     if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
         content = _trim_inline(_html_inline(el.children, []))
         if not content:
@@ -386,8 +519,9 @@ def _html_block(el: Element) -> list[dict]:
         inner = _html_blocks(el.children)
         return [{"type": "blockquote", "content": inner}] if inner else []
     if tag == "pre":
-        text = el.text().strip("\n")
-        node: dict = {"type": "codeBlock", "attrs": {"language": _code_language(el)}}
+        language = _code_language(el)
+        text = _mermaid_source(el) if language == "mermaid" else el.text().strip("\n")
+        node: dict = {"type": "codeBlock", "attrs": {"language": language}}
         if text:
             node["content"] = [{"type": "text", "text": text}]
         return [node]
@@ -431,7 +565,11 @@ def _html_blocks(children: list) -> list[dict]:
     for child in children:
         if isinstance(child, Element) and child.tag in _SKIP_TAGS:
             continue
-        if isinstance(child, Element) and child.tag in _BLOCK_TAGS:
+        if isinstance(child, Element) and (
+            child.tag in _BLOCK_TAGS
+            # Diagram SVGs become images; other SVGs (icons) stay inline and are dropped.
+            or (child.tag == "svg" and _is_diagram_svg(child))
+        ):
             flush()
             nodes.extend(_html_block(child))
         else:

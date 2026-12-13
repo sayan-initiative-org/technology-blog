@@ -183,3 +183,89 @@ async def test_upload_endpoint_accepts_html_and_rejects_other_extensions(client:
     )
     assert bad.status_code == 400
     assert bad.json()["detail"]["code"] == "invalid_extension"
+
+
+# ── Mermaid in HTML: <div class="mermaid">, <br/> labels, rendered SVGs ───────
+
+def _blocks(html: str) -> list[dict]:
+    return json.loads(upload_service._html_to_tiptap(html))["content"]
+
+
+def _svg_xml(node: dict) -> str:
+    from urllib.parse import unquote
+    import xml.etree.ElementTree as ET
+
+    prefix = "data:image/svg+xml;charset=utf-8,"
+    assert node["type"] == "image"
+    assert node["attrs"]["src"].startswith(prefix)
+    xml = unquote(node["attrs"]["src"][len(prefix):])
+    ET.fromstring(xml)  # must be well-formed XML to render as an image
+    return xml
+
+
+async def test_div_mermaid_becomes_dedented_mermaid_code_block() -> None:
+    blocks = _blocks('<div class="mermaid">\n      graph TD\n        A-->B\n    </div>')
+    assert blocks == [{
+        "type": "codeBlock",
+        "attrs": {"language": "mermaid"},
+        "content": [{"type": "text", "text": "graph TD\n  A-->B"}],
+    }]
+
+
+@pytest.mark.parametrize("html", [
+    '<div class="mermaid">graph TD\n  A[Line1<br>Line2]-->B</div>',
+    '<pre class="mermaid">graph TD\n  A[Line1<br/>Line2]-->B</pre>',
+    '<pre><code class="language-mermaid">graph TD\n  A[Line1<br>Line2]-->B</code></pre>',
+])
+async def test_br_inside_mermaid_label_is_preserved(html: str) -> None:
+    (block,) = _blocks(html)
+    assert block["content"][0]["text"] == "graph TD\n  A[Line1<br/>Line2]-->B"
+
+
+_RENDERED_SVG = (
+    '<div class="mermaid" data-processed="true">'
+    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+    'id="mermaid-1" width="100%" viewbox="0 0 120 40" onload="alert(1)">'
+    '<script>alert(2)</script>'
+    '<a href="javascript:alert(3)"><text>link</text></a>'
+    '<use href="#arrow"/>'
+    '<foreignObject width="50" height="20"><div><p>Line1<br>Line2&nbsp;x</p></div></foreignObject>'
+    '</svg></div>'
+)
+
+
+async def test_rendered_mermaid_svg_becomes_sanitized_svg_image() -> None:
+    (node,) = _blocks(_RENDERED_SVG)
+    xml = _svg_xml(node)
+    assert node["attrs"]["alt"] == "Diagram"
+    assert 'viewBox="0 0 120 40"' in xml  # SVG casing restored
+    assert "<foreignObject" in xml
+    assert 'width="120"' in xml and 'height="40"' in xml  # intrinsic size from viewBox
+    assert "Line1" in xml and "Line2" in xml
+    for forbidden in ("<script", "alert", "onload", "javascript"):
+        assert forbidden not in xml
+    assert 'href="#arrow"' in xml  # internal references survive
+    # Declaring the reserved xmlns namespace makes browsers reject the image.
+    assert "http://www.w3.org/2000/xmlns/" not in xml
+    assert xml.startswith('<svg xmlns="http://www.w3.org/2000/svg"')
+
+
+async def test_standalone_diagram_svg_kept_and_icon_svg_dropped() -> None:
+    blocks = _blocks(
+        '<svg aria-roledescription="flowchart-v2" viewBox="0 0 10 10"><rect/></svg>'
+        '<p>Text<svg viewBox="0 0 1 1"><path d="M0 0"/></svg> more</p>'
+        '<svg class="icon"><path/></svg>'
+    )
+    assert [b["type"] for b in blocks] == ["image", "paragraph"]
+    _svg_xml(blocks[0])
+    # An inline icon is dropped without splitting its paragraph.
+    texts = [n["text"] for n in blocks[1]["content"]]
+    assert "".join(texts) == "Text more"
+
+
+async def test_oversized_svg_is_skipped() -> None:
+    huge = '<svg id="mermaid-x">' + "<rect/>" * 400_000 + "</svg>"
+    assert _blocks(f"<p>before</p>{huge}<p>after</p>") == [
+        {"type": "paragraph", "content": [{"type": "text", "text": "before"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "after"}]},
+    ]
