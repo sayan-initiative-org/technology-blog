@@ -53,3 +53,25 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy ${{ github.workspace }}/frontend/dist --project-name=techsangam --branch=main
+
+      # A successful upload does not mean the site works: a looping _redirects
+      # rule once deployed cleanly and took every page down. Redirects are not
+      # followed, so anything other than a direct 200 fails the run.
+      - name: Check the live site
+        env:
+          SITE_URL: https://banerjeespeaks.com
+        run: |
+          failed=0
+          for path in / /robots.txt /sitemap.xml /deploy-check-unknown-route; do
+            for attempt in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$SITE_URL$path" || true)
+              [ "$code" = "200" ] && break
+              [ "$attempt" = 6 ] || sleep 10
+            done
+            echo "$path -> $code"
+            if [ "$code" != "200" ]; then
+              echo "::error::$SITE_URL$path returned $code, expected 200"
+              failed=1
+            fi
+          done
+          exit "$failed"
