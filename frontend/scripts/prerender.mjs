@@ -11,7 +11,7 @@
 // the redirecting URL. Flat files serve /archive as a 200 directly, so the
 // sitemap, the canonical tag, and the served content all agree.
 import { chromium } from 'playwright'
-import { copyFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, mkdirSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { preview } from 'vite'
 
@@ -20,7 +20,6 @@ const DIST_DIR = resolve(process.cwd(), 'dist')
 const PREVIEW_PORT = 4174
 
 const STATIC_ROUTES = ['/', '/archive']
-const SHELL_FILE = 'spa-shell.html'
 
 async function fetchArticleSlugs() {
   try {
@@ -35,14 +34,6 @@ async function fetchArticleSlugs() {
 }
 
 async function main() {
-  // Keep the untouched Vite shell before "/" overwrites dist/index.html with
-  // the prerendered homepage. The SPA fallback must serve this shell, not the
-  // homepage: the homepage carries <link rel="canonical" href="https://banerjeespeaks.com/">,
-  // which would tell crawlers that every not-yet-prerendered article (e.g. one
-  // published since the last build) is a duplicate of the homepage. The shell
-  // has no canonical; Seo.tsx sets the right one once the route renders.
-  copyFileSync(join(DIST_DIR, 'index.html'), join(DIST_DIR, SHELL_FILE))
-
   const slugs = await fetchArticleSlugs()
   const routes = [...STATIC_ROUTES, ...slugs.map((slug) => `/articles/${slug}`)]
 
@@ -86,10 +77,12 @@ async function main() {
   // Only the SPA catch-all is needed. Cloudflare Pages resolves a request for
   // /archive to the dist/archive.html asset before it consults _redirects, so
   // prerendered routes are served as 200s without any explicit rule; the
-  // catch-all then covers client-side routes that have no prerendered file,
-  // serving the bare shell (no canonical) rather than the homepage.
+  // catch-all then covers client-side routes that have no prerendered file.
+  // Keep the target as /index.html: pointing it at another .html file (such as
+  // /spa-shell.html) loops, because Pages redirects that file to its
+  // extensionless URL, which the catch-all matches again.
   const redirectsPath = resolve(DIST_DIR, '_redirects')
-  writeFileSync(redirectsPath, [`/* /${SHELL_FILE} 200`, ''].join('\n'), 'utf-8')
+  writeFileSync(redirectsPath, ['/* /index.html 200', ''].join('\n'), 'utf-8')
 
   console.log(`[prerender] Done: ${routes.length} routes`)
 }
