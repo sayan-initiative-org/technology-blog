@@ -10,12 +10,12 @@ function CommentItem({ comment, isReply = false }: CommentItemProps) {
   const isDeleted = comment.status === 'deleted'
 
   return (
-    <div className={isReply ? 'ml-8 mt-3' : ''}>
+    <div className={isReply ? 'ml-4 sm:ml-8 mt-3' : ''}>
       <article
         aria-label={isDeleted ? 'Removed comment' : `Comment by ${comment.author_name}`}
         className="rounded-md border bg-card p-4"
       >
-        <div className="flex items-center gap-2 mb-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
           <span className="text-sm font-medium text-card-foreground">
             {isDeleted ? '[comment removed]' : comment.author_name}
           </span>
@@ -32,7 +32,7 @@ function CommentItem({ comment, isReply = false }: CommentItemProps) {
           </time>
         </div>
         {!isDeleted && (
-          <p className="text-sm text-card-foreground whitespace-pre-wrap">{comment.body}</p>
+          <p className="text-sm text-card-foreground whitespace-pre-wrap break-words">{comment.body}</p>
         )}
       </article>
 

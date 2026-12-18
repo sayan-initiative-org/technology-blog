@@ -43,7 +43,11 @@ export function ArticleBody({ bodyJson }: ArticleBodyProps) {
       ) {
         typedDoc = { ...typedDoc, content: typedDoc.content.slice(1) }
       }
+      // Wrap each table in a scroll container so wide tables scroll sideways on
+      // small screens instead of widening the whole page.
       return generateHTML(typedDoc as Parameters<typeof generateHTML>[0], extensions)
+        .replace(/<table\b/g, '<div class="table-scroll"><table')
+        .replace(/<\/table>/g, '</table></div>')
     } catch {
       return '<p>Article content could not be rendered.</p>'
     }

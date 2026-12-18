@@ -8,7 +8,7 @@ interface LatestArticlesProps {
 export function LatestArticles({ articles }: LatestArticlesProps) {
   return (
     <section aria-labelledby="latest-heading">
-      <h2 id="latest-heading" className="text-2xl font-bold text-foreground mb-6">
+      <h2 id="latest-heading" className="text-xl sm:text-2xl font-bold text-foreground mb-4 sm:mb-6">
         Latest Articles
       </h2>
       {articles.length === 0 ? (

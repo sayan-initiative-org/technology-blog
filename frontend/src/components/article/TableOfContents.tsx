@@ -103,19 +103,19 @@ export function TableOfContents({ contentSelector = '[aria-label="Article conten
         </nav>
       </aside>
 
-      <div className="lg:hidden mb-4">
+      <div className="lg:hidden mb-6">
         <button
           type="button"
           onClick={() => setExpanded((p) => !p)}
           aria-expanded={expanded}
           aria-controls="mobile-toc"
-          className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-md border px-3 py-1.5"
+          className="flex w-full items-center justify-between gap-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-md border px-3 py-2.5"
         >
           Contents
           <span aria-hidden="true">{expanded ? '▲' : '▼'}</span>
         </button>
         {expanded && (
-          <nav id="mobile-toc" className="mt-2 rounded-md border bg-card p-3">
+          <nav id="mobile-toc" aria-label="Table of contents" className="mt-2 max-h-[60vh] overflow-y-auto rounded-md border bg-card p-2">
             <ul className="space-y-1">
               {items.map((item) => (
                 <li key={item.id} className={cn(item.level === 3 && 'pl-3')}>
@@ -123,10 +123,10 @@ export function TableOfContents({ contentSelector = '[aria-label="Article conten
                     type="button"
                     onClick={() => { scrollTo(item.id); setExpanded(false) }}
                     className={cn(
-                      'text-left text-sm w-full truncate',
+                      'text-left text-sm w-full rounded px-2 py-2',
                       activeId === item.id
-                        ? 'text-foreground font-medium'
-                        : 'text-muted-foreground hover:text-foreground',
+                        ? 'text-foreground font-medium bg-accent'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-accent',
                     )}
                   >
                     {item.text}

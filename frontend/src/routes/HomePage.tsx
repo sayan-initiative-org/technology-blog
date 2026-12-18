@@ -32,7 +32,7 @@ export function HomePage() {
 
   if (isLoading) {
     return (
-      <main className="container py-12">
+      <main className="container py-8 sm:py-12">
         <Seo title="Banerjee Speaks — Sayan Banerjee" description={DEFAULT_DESCRIPTION} path="/" />
         <HomePageSkeleton />
       </main>
@@ -41,7 +41,7 @@ export function HomePage() {
 
   if (error) {
     return (
-      <main className="container py-12">
+      <main className="container py-8 sm:py-12">
         <Seo title="Banerjee Speaks — Sayan Banerjee" description={DEFAULT_DESCRIPTION} path="/" />
         <p role="alert" className="text-destructive">Failed to load home page. Please try refreshing.</p>
       </main>
@@ -49,7 +49,7 @@ export function HomePage() {
   }
 
   return (
-    <main className="container py-12 space-y-16">
+    <main className="container py-8 sm:py-12 space-y-12 sm:space-y-16">
       <Seo title="Banerjee Speaks — Sayan Banerjee" description={DEFAULT_DESCRIPTION} path="/" />
       <LatestArticles articles={data?.latest ?? []} />
       <MostPopular articles={data?.most_popular ?? []} />

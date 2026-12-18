@@ -102,22 +102,31 @@
 }
 
 .prose-article {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   line-height: 1.75;
+  /* Long URLs, identifiers and inline code must wrap rather than push the
+     page wider than a phone screen. */
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 640px) {
+  .prose-article {
+    font-size: 1rem;
+  }
 }
 
 .prose-article h1 {
-  @apply text-3xl font-bold mt-10 mb-5 text-foreground;
+  @apply text-2xl sm:text-3xl font-bold mt-8 sm:mt-10 mb-4 sm:mb-5 leading-tight text-foreground;
   scroll-margin-top: 5rem;
 }
 
 .prose-article h2 {
-  @apply text-2xl font-bold mt-8 mb-4 text-foreground;
+  @apply text-xl sm:text-2xl font-bold mt-8 mb-3 sm:mb-4 leading-snug text-foreground;
   scroll-margin-top: 5rem;
 }
 
 .prose-article h3 {
-  @apply text-xl font-semibold mt-6 mb-3 text-foreground;
+  @apply text-lg sm:text-xl font-semibold mt-6 mb-3 leading-snug text-foreground;
   scroll-margin-top: 5rem;
 }
 
@@ -126,11 +135,11 @@
 }
 
 .prose-article ul {
-  @apply list-disc pl-6 mb-4 space-y-1;
+  @apply list-disc pl-5 sm:pl-6 mb-4 space-y-1;
 }
 
 .prose-article ol {
-  @apply list-decimal pl-6 mb-4 space-y-1;
+  @apply list-decimal pl-5 sm:pl-6 mb-4 space-y-1;
 }
 
 .prose-article li {
@@ -146,7 +155,10 @@
 }
 
 .prose-article pre {
-  @apply bg-muted rounded-md p-4 overflow-x-auto mb-4;
+  @apply bg-muted rounded-md p-3 sm:p-4 overflow-x-auto mb-4 text-[0.8125rem] sm:text-sm leading-relaxed;
+  /* Code keeps its line breaks and scrolls sideways instead of wrapping. */
+  overflow-wrap: normal;
+  -webkit-overflow-scrolling: touch;
 }
 
 .prose-article code {
@@ -155,6 +167,7 @@
 
 .prose-article pre code {
   @apply bg-transparent p-0;
+  font-size: inherit;
 }
 
 .prose-article a {
@@ -162,19 +175,42 @@
 }
 
 .prose-article img {
-  @apply rounded-md max-w-full my-4;
+  @apply rounded-md max-w-full h-auto my-4;
+}
+
+/* ArticleBody wraps every table in .table-scroll, so a wide table scrolls
+   inside its own box on phones instead of widening the page. */
+.prose-article .table-scroll {
+  @apply my-6 w-full overflow-x-auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .prose-article table {
-  @apply w-full border-collapse my-6 text-sm;
+  @apply w-full border-collapse text-sm;
+}
+
+.prose-article .table-scroll > table {
+  @apply my-0;
 }
 
 .prose-article th {
-  @apply border border-border bg-muted px-4 py-2 text-left font-semibold text-foreground;
+  @apply border border-border bg-muted px-3 py-2 sm:px-4 text-left font-semibold text-foreground;
 }
 
 .prose-article td {
-  @apply border border-border px-4 py-2 text-foreground align-top;
+  @apply border border-border px-3 py-2 sm:px-4 text-foreground align-top;
+}
+
+/* Cells keep a readable width; the scroller handles the overflow. */
+.prose-article th,
+.prose-article td {
+  min-width: 7rem;
+  overflow-wrap: normal;
+}
+
+.prose-article th > p,
+.prose-article td > p {
+  @apply mb-0;
 }
 
 .prose-article tr:nth-child(even) td {
