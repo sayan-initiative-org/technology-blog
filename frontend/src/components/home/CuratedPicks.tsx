@@ -10,7 +10,7 @@ export function CuratedPicks({ articles }: CuratedPicksProps) {
 
   return (
     <section aria-labelledby="curated-heading">
-      <h2 id="curated-heading" className="text-2xl font-bold text-foreground mb-6">
+      <h2 id="curated-heading" className="text-xl sm:text-2xl font-bold text-foreground mb-4 sm:mb-6">
         Sayan's Picks
       </h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

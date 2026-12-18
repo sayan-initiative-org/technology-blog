@@ -15,7 +15,7 @@ import type { ArticleCard } from '@/types/api'
 
 function ArticlePageSkeleton() {
   return (
-    <main className="container py-12">
+    <main className="container py-6 sm:py-12">
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="h-8 w-3/4 animate-pulse rounded bg-muted" />
         <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
@@ -53,7 +53,7 @@ export function ArticlePage() {
   const description = article.summary ? truncateDescription(article.summary) : DEFAULT_DESCRIPTION
 
   return (
-    <main className="container py-12">
+    <main className="container py-6 sm:py-12">
       <Seo
         title={article.title}
         description={description}
@@ -67,11 +67,13 @@ export function ArticlePage() {
           tags: article.tags,
         }}
       />
-      <div className="flex gap-10">
+      {/* Stack on small screens: the mobile "Contents" toggle sits above the
+          article; only at lg does the TOC become a sidebar beside it. */}
+      <div className="lg:flex lg:gap-10">
         <TableOfContents />
 
         <div className="flex-1 min-w-0">
-          <header className="mb-8">
+          <header className="mb-6 sm:mb-8">
             {article.quarter && (
               <span className="inline-block rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground mb-3">
                 {formatQuarterLabel(article.quarter.year, article.quarter.quarter_number)}
@@ -79,11 +81,11 @@ export function ArticlePage() {
               </span>
             )}
 
-            <h1 className="text-3xl font-bold text-foreground leading-tight mb-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground leading-tight mb-3 break-words">
               {article.title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <span>Sayan</span>
               {article.published_at && (
                 <time dateTime={article.published_at}>

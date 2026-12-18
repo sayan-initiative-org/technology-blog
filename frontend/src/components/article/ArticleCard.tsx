@@ -10,7 +10,7 @@ interface ArticleCardProps {
 
 export function ArticleCard({ article }: ArticleCardProps) {
   return (
-    <article className="group rounded-lg border bg-card p-5 transition-shadow hover:shadow-md">
+    <article className="group rounded-lg border bg-card p-4 sm:p-5 transition-shadow hover:shadow-md">
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-2">
         {article.quarter && (
           <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">

@@ -24,7 +24,7 @@ export function QuarterAccordion({ quarter, articles }: QuarterAccordionProps) {
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((p) => !p)}
-          className="flex w-full items-center justify-between px-5 py-4 text-left"
+          className="flex w-full items-center justify-between gap-3 px-4 py-4 sm:px-5 text-left"
         >
           <span className="flex flex-col gap-0.5">
             <span className="text-base font-semibold text-card-foreground">{label}</span>
@@ -49,7 +49,7 @@ export function QuarterAccordion({ quarter, articles }: QuarterAccordionProps) {
         role="region"
         aria-labelledby={headingId}
         hidden={!open}
-        className={cn('px-5 pb-5', !open && 'hidden')}
+        className={cn('px-3 pb-3 sm:px-5 sm:pb-5', !open && 'hidden')}
       >
         {articles.length === 0 ? (
           <p className="text-sm text-muted-foreground">No articles in this quarter.</p>

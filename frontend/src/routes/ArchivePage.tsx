@@ -12,7 +12,7 @@ export function ArchivePage() {
 
   if (isLoading) {
     return (
-      <main className="container py-12">
+      <main className="container py-8 sm:py-12">
         <Seo title="Archive" path="/archive" />
         <div className="max-w-3xl mx-auto space-y-4" aria-busy="true" aria-label="Loading archive">
           {[1, 2, 3].map((n) => (
@@ -25,7 +25,7 @@ export function ArchivePage() {
 
   if (error) {
     return (
-      <main className="container py-12">
+      <main className="container py-8 sm:py-12">
         <Seo title="Archive" path="/archive" />
         <p role="alert" className="text-destructive">Failed to load archive. Please try refreshing.</p>
       </main>
@@ -36,10 +36,10 @@ export function ArchivePage() {
   const groups = data?.quarters ?? []
 
   return (
-    <main className="container py-12">
+    <main className="container py-8 sm:py-12">
       <Seo title="Archive" path="/archive" />
       <div className="max-w-3xl mx-auto">
-        <h1 className="text-3xl font-bold text-foreground mb-8">Archive</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-6 sm:mb-8">Archive</h1>
 
         {groups.length === 0 ? (
           <p className="text-muted-foreground">No archived articles yet.</p>

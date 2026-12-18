@@ -27,10 +27,10 @@ export function SearchPage() {
   const showNoResults = q.length >= 2 && !isLoading && !isFetching && results?.length === 0
 
   return (
-    <main className="container py-12">
+    <main className="container py-8 sm:py-12">
       <Seo title={q ? `Search: ${q}` : 'Search'} path="/search" noIndex />
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold text-foreground mb-8">Search</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-6 sm:mb-8">Search</h1>
 
         <form onSubmit={handleSubmit} role="search" aria-label="Search articles" className="mb-8">
           <div className="relative">
@@ -40,7 +40,7 @@ export function SearchPage() {
               type="search"
               defaultValue={q}
               placeholder="Search by title or summary..."
-              className="w-full rounded-lg border border-input bg-background pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full rounded-lg border border-input bg-background pl-10 pr-4 py-2.5 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Search query"
               autoFocus
             />
@@ -73,7 +73,7 @@ export function SearchPage() {
             <ul className="space-y-4">
               {results.map((result) => (
                 <li key={result.id}>
-                  <article className="rounded-lg border bg-card p-5">
+                  <article className="rounded-lg border bg-card p-4 sm:p-5">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-2">
                       {result.quarter && (
                         <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">

@@ -69,7 +69,7 @@ export function CommentForm({ articleId }: CommentFormProps) {
             aria-required="true"
             aria-describedby={errors.author_name ? 'author_name_error' : undefined}
             className={cn(
-              'w-full rounded-md border px-3 py-2 text-sm bg-background text-foreground placeholder:text-muted-foreground',
+              'w-full rounded-md border px-3 py-2 text-base sm:text-sm bg-background text-foreground placeholder:text-muted-foreground',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               errors.author_name ? 'border-destructive' : 'border-input',
             )}
@@ -93,7 +93,7 @@ export function CommentForm({ articleId }: CommentFormProps) {
             placeholder="Optional — never shown publicly"
             aria-describedby={errors.email ? 'email_error' : undefined}
             className={cn(
-              'w-full rounded-md border px-3 py-2 text-sm bg-background text-foreground placeholder:text-muted-foreground',
+              'w-full rounded-md border px-3 py-2 text-base sm:text-sm bg-background text-foreground placeholder:text-muted-foreground',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               errors.email ? 'border-destructive' : 'border-input',
             )}
@@ -125,7 +125,7 @@ export function CommentForm({ articleId }: CommentFormProps) {
             aria-required="true"
             aria-describedby={errors.body ? 'body_error' : undefined}
             className={cn(
-              'w-full rounded-md border px-3 py-2 text-sm bg-background text-foreground placeholder:text-muted-foreground resize-y',
+              'w-full rounded-md border px-3 py-2 text-base sm:text-sm bg-background text-foreground placeholder:text-muted-foreground resize-y',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               errors.body ? 'border-destructive' : 'border-input',
             )}
@@ -158,7 +158,7 @@ export function CommentForm({ articleId }: CommentFormProps) {
           type="submit"
           disabled={isPending}
           className={cn(
-            'rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground',
+            'w-full sm:w-auto rounded-md bg-primary px-4 py-2.5 sm:py-2 text-sm font-medium text-primary-foreground',
             'hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             'disabled:opacity-50 disabled:cursor-not-allowed',
           )}

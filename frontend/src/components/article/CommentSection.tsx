@@ -10,8 +10,8 @@ export function CommentSection({ articleId }: CommentSectionProps) {
   const { data, isLoading } = useComments(articleId)
 
   return (
-    <section aria-labelledby="comments-heading" className="mt-12 border-t pt-10">
-      <h2 id="comments-heading" className="text-2xl font-bold text-foreground mb-6">
+    <section aria-labelledby="comments-heading" className="mt-10 sm:mt-12 border-t pt-8 sm:pt-10">
+      <h2 id="comments-heading" className="text-xl sm:text-2xl font-bold text-foreground mb-6">
         Comments {data && <span className="text-muted-foreground text-base font-normal">({data.length})</span>}
       </h2>
 

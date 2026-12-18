@@ -10,7 +10,7 @@ export function MostPopular({ articles }: MostPopularProps) {
 
   return (
     <section aria-labelledby="popular-heading">
-      <h2 id="popular-heading" className="text-2xl font-bold text-foreground mb-6">
+      <h2 id="popular-heading" className="text-xl sm:text-2xl font-bold text-foreground mb-4 sm:mb-6">
         Most Popular
       </h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
