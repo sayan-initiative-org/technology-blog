@@ -139,7 +139,7 @@ function DetailPanel({ sub, onClose }: {
 
   return (
     <tr>
-      <td colSpan={4} className="px-6 py-4 bg-muted/40 border-b border-border">
+      <td colSpan={4} className="px-4 sm:px-6 py-4 bg-muted/40 border-b border-border">
         <div aria-live="polite" className="space-y-4 text-sm">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
@@ -159,14 +159,14 @@ function DetailPanel({ sub, onClose }: {
               role="region"
               aria-label="Article body"
               aria-readonly="true"
-              className="max-h-72 overflow-y-auto rounded-md border border-border bg-background px-4 py-3 text-muted-foreground whitespace-pre-wrap text-xs leading-relaxed"
+              className="max-h-72 overflow-y-auto rounded-md border border-border bg-background px-3 sm:px-4 py-3 break-words text-muted-foreground whitespace-pre-wrap text-xs leading-relaxed"
             >
               {bodyText || <span className="italic">No content yet</span>}
             </div>
           </div>
 
           {!revisionMode && (
-            <div className="flex gap-2 pt-1">
+            <div className="flex flex-wrap gap-2 pt-1">
               <Button size="sm" onClick={() => setApproveOpen(true)} disabled={isPending}>
                 Approve
               </Button>
@@ -211,7 +211,7 @@ function DetailPanel({ sub, onClose }: {
                   {notesError}
                 </p>
               )}
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={handleRevisionSubmit} disabled={isPending}>
                   {revisionsMutation.isPending ? 'Sending…' : 'Send feedback'}
                 </Button>
@@ -260,23 +260,23 @@ export function AdminSubmissionsPage() {
   })
 
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-bold text-foreground mb-8">Submission Review Queue</h1>
+    <main className="p-4 sm:p-6 lg:p-8">
+      <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-6 sm:mb-8">Submission Review Queue</h1>
 
       {isError && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-4 text-sm text-destructive flex items-center justify-between">
+        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-4 text-sm text-destructive flex items-center justify-between gap-3">
           <span>Failed to load submissions.</span>
           <Button size="sm" variant="outline" onClick={() => void refetch()}>Retry</Button>
         </div>
       )}
 
       {!isError && (
-        <div className="rounded-lg border border-border overflow-hidden">
+        <div className="rounded-lg border border-border overflow-x-auto">
           <table role="table" className="w-full text-sm">
             <thead>
               <tr className="bg-muted/50 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <th className="px-4 py-3 w-6" aria-label="Expand" />
-                <th className="px-4 py-3">Contributor</th>
+                <th className="pl-3 pr-1 sm:px-4 py-3 w-6" aria-label="Expand" />
+                <th className="hidden sm:table-cell px-4 py-3">Contributor</th>
                 <th className="px-4 py-3">Title</th>
                 <th className="px-4 py-3">Submitted</th>
               </tr>
@@ -300,7 +300,7 @@ export function AdminSubmissionsPage() {
                       key={sub.id}
                       className="border-t border-border hover:bg-muted/30 transition-colors"
                     >
-                      <td className="px-4 py-3">
+                      <td className="pl-3 pr-1 sm:px-4 py-3">
                         <button
                           aria-expanded={isExpanded}
                           aria-controls={`submission-detail-${sub.id}`}
@@ -314,13 +314,16 @@ export function AdminSubmissionsPage() {
                           }
                         </button>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                      <td className="hidden sm:table-cell px-4 py-3 text-muted-foreground">
                         {sub.author_name ?? sub.author_id ?? '—'}
                       </td>
-                      <td className="px-4 py-3 font-medium text-foreground max-w-xs truncate">
+                      <td className="px-3 sm:px-4 py-3 font-medium text-foreground break-words sm:max-w-xs sm:truncate">
                         {sub.title}
+                        <span className="sm:hidden block text-xs font-normal text-muted-foreground">
+                          {sub.author_name ?? sub.author_id ?? '—'}
+                        </span>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                      <td className="px-3 sm:px-4 py-3 text-muted-foreground whitespace-nowrap">
                         {formatRelativeTime(sub.updated_at)}
                       </td>
                     </tr>

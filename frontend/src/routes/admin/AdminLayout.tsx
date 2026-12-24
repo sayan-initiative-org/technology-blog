@@ -1,6 +1,6 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { AdminNav } from '@/components/layout/AdminNav'
-import { AdminHeader } from '@/components/layout/AdminHeader'
+import { DashboardShell } from '@/components/layout/DashboardShell'
 import { useAuth } from '@/hooks/useAuth'
 
 export function AdminLayout() {
@@ -30,15 +30,5 @@ export function AdminLayout() {
     )
   }
 
-  return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <AdminHeader />
-      <div className="flex flex-1 min-h-0">
-        <AdminNav />
-        <div className="flex-1 overflow-auto">
-          <Outlet />
-        </div>
-      </div>
-    </div>
-  )
+  return <DashboardShell renderNav={() => <AdminNav />} navName="admin navigation" />
 }

@@ -52,8 +52,8 @@ export function AdminSiteSettingsPage() {
   const onSubmit = (values: FormValues) => mutation.mutate(values)
 
   return (
-    <div className="p-8 max-w-lg">
-      <h1 className="text-2xl font-bold text-foreground mb-1">Site Settings</h1>
+    <div className="p-4 sm:p-6 lg:p-8 max-w-lg">
+      <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-1">Site Settings</h1>
       <p className="text-sm text-muted-foreground mb-8">Homepage — Most Popular section</p>
 
       {isLoading ? (

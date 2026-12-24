@@ -208,6 +208,15 @@
   overflow-wrap: normal;
 }
 
+/* The editor (RichEditor) renders tables without the .table-scroll wrapper,
+   so the table box itself scrolls sideways when it is wider than the screen. */
+.prose-article .ProseMirror table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .prose-article th > p,
 .prose-article td > p {
   @apply mb-0;

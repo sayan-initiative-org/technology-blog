@@ -100,8 +100,8 @@ export function ContributorUploadPage() {
   const isUploading = progress !== null
 
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-bold text-foreground mb-8">Upload Article</h1>
+    <main className="p-4 sm:p-6 lg:p-8">
+      <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-6 sm:mb-8">Upload Article</h1>
 
       <section aria-labelledby="templates-heading" className="mb-10 max-w-lg">
         <h2 id="templates-heading" className="text-base font-semibold text-foreground mb-1">

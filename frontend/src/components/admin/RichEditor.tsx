@@ -42,7 +42,7 @@ function ToolbarButton({ onClick, active = false, label, children }: ToolbarButt
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        'rounded p-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'rounded p-2 sm:p-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         active
           ? 'bg-accent text-accent-foreground'
           : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
@@ -118,7 +118,7 @@ export function RichEditor({ value, onChange, editable = true }: RichEditorProps
   if (!editor) return null
 
   return (
-    <div className="rounded-lg border border-border bg-background flex flex-col min-h-[500px]">
+    <div className="rounded-lg border border-border bg-background flex flex-col min-h-[400px] sm:min-h-[500px]">
       <div
         role="toolbar"
         aria-label="Text formatting toolbar"
@@ -223,7 +223,7 @@ export function RichEditor({ value, onChange, editable = true }: RichEditorProps
 
       <EditorContent
         editor={editor}
-        className="prose-article flex-1 px-6 py-4 focus-within:outline-none [&_.ProseMirror]:min-h-[400px] [&_.ProseMirror]:outline-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0"
+        className="prose-article flex-1 px-3 sm:px-6 py-4 focus-within:outline-none [&_.ProseMirror]:min-h-[300px] sm:[&_.ProseMirror]:min-h-[400px] [&_.ProseMirror]:outline-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0"
         aria-label="Article content editor"
         aria-multiline="true"
       />

@@ -41,7 +41,7 @@ const STATUS_COLORS: Record<string, string> = {
 function SkeletonCard() {
   return (
     <div className="rounded-lg border border-border p-4 animate-pulse">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="h-4 w-3/5 rounded bg-muted" />
           <div className="h-3 w-1/4 rounded bg-muted" />
@@ -120,9 +120,9 @@ export function ContributorDashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-4xl px-6 py-10">
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-bold text-foreground">My Dashboard</h1>
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground">My Dashboard</h1>
         </div>
         <div aria-busy="true" aria-label="Loading articles" className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)}
@@ -133,9 +133,9 @@ export function ContributorDashboardPage() {
 
   if (isError) {
     return (
-      <div className="mx-auto max-w-4xl px-6 py-10">
-        <h1 className="text-2xl font-bold text-foreground mb-8">My Dashboard</h1>
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-4 text-sm text-destructive flex items-center justify-between">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-10">
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-6 sm:mb-8">My Dashboard</h1>
+        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-4 text-sm text-destructive flex items-center justify-between gap-3">
           <span>Failed to load your articles.</span>
           <Button size="sm" variant="outline" onClick={() => void refetch()}>Retry</Button>
         </div>
@@ -149,9 +149,9 @@ export function ContributorDashboardPage() {
   const published = allArticles.filter((a) => a.status === 'published')
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold text-foreground">My Dashboard</h1>
+    <div className="mx-auto max-w-4xl px-4 sm:px-6 py-6 sm:py-10">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground">My Dashboard</h1>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => navigate('/contributor/upload')}>
             <Upload className="h-4 w-4 mr-2" aria-hidden="true" /> Upload
@@ -163,9 +163,9 @@ export function ContributorDashboardPage() {
       </div>
 
       {allArticles.length === 0 && (
-        <div className="rounded-lg border border-dashed border-border py-16 text-center">
+        <div className="rounded-lg border border-dashed border-border py-10 sm:py-16 text-center">
           <p className="text-muted-foreground mb-4">You haven't written anything yet.</p>
-          <div className="flex items-center justify-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 px-4">
             <Button onClick={() => navigate('/contributor/articles/new')}>
               <FilePlus className="h-4 w-4 mr-2" aria-hidden="true" /> Write your first article
             </Button>
@@ -184,7 +184,7 @@ export function ContributorDashboardPage() {
               const feedbackOpen = expandedFeedback.has(article.id)
               return (
                 <div key={article.id} className="rounded-lg border border-border p-4">
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-foreground truncate">{article.title}</p>
                       <p className={`text-xs mt-1 ${STATUS_COLORS[article.status]}`}>
@@ -216,7 +216,7 @@ export function ContributorDashboardPage() {
                         </div>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {article.status === 'revisions_requested' && (
                         <Link to={`/contributor/articles/${article.id}/edit`}>
                           <Button size="sm" variant="outline">
@@ -249,14 +249,14 @@ export function ContributorDashboardPage() {
           <div className="space-y-3">
             {drafts.map((article) => (
               <div key={article.id} className="rounded-lg border border-border p-4">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <div className="min-w-0">
                     <p className="font-medium text-foreground truncate">{article.title}</p>
                     <p className="text-xs text-muted-foreground mt-1">
                       Updated {formatRelativeTime(article.updated_at)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Link to={`/contributor/articles/${article.id}/edit`}>
                       <Button size="sm" variant="outline">
                         <Pencil className="h-3 w-3 mr-1" aria-hidden="true" /> Edit
@@ -292,7 +292,7 @@ export function ContributorDashboardPage() {
           <div className="space-y-3">
             {published.map((article) => (
               <div key={article.id} className="rounded-lg border border-border p-4">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <div className="min-w-0">
                     <p className="font-medium text-foreground truncate">{article.title}</p>
                     <p className="text-xs text-green-600 dark:text-green-400 mt-1">Published</p>

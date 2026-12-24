@@ -105,7 +105,7 @@ export function AdminUsersPage() {
   }
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="p-4 sm:p-6 space-y-4">
       <h1 className="text-xl font-semibold">Users</h1>
 
       {error && (
@@ -114,14 +114,14 @@ export function AdminUsersPage() {
         </p>
       )}
 
-      <div className="rounded-lg border overflow-hidden">
+      <div className="rounded-lg border overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b bg-muted/40">
               <th className="px-4 py-3 text-left font-medium text-muted-foreground">Name</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Email</th>
+              <th className="hidden md:table-cell px-4 py-3 text-left font-medium text-muted-foreground">Email</th>
               <th className="px-4 py-3 text-left font-medium text-muted-foreground">Role</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Joined</th>
+              <th className="hidden md:table-cell px-4 py-3 text-left font-medium text-muted-foreground">Joined</th>
               <th className="px-4 py-3 text-right font-medium text-muted-foreground">Actions</th>
             </tr>
           </thead>
@@ -134,15 +134,18 @@ export function AdminUsersPage() {
 
               return (
                 <tr key={user.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="px-4 py-3 font-medium">{user.name}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
+                  <td className="px-3 sm:px-4 py-3 font-medium">
+                    {user.name}
+                    <span className="md:hidden block text-xs font-normal text-muted-foreground break-all">{user.email}</span>
+                  </td>
+                  <td className="hidden md:table-cell px-4 py-3 text-muted-foreground">{user.email}</td>
+                  <td className="px-3 sm:px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
                       <select
                         value={pendingRole}
                         onChange={(e) => handleRoleChange(user, e.target.value as UserRole)}
                         aria-label={`Role for ${user.name}`}
-                        className="rounded border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="rounded border border-input bg-background px-2 py-1.5 sm:py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -164,14 +167,14 @@ export function AdminUsersPage() {
                       {!roleChanged && <RolePill role={user.role} />}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">
+                  <td className="hidden md:table-cell px-4 py-3 text-muted-foreground">
                     {new Date(user.created_at).toLocaleDateString()}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-3 sm:px-4 py-3 text-right">
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10 h-7 px-2 text-xs"
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10 h-8 sm:h-7 px-2 text-xs"
                       onClick={() => setDeleteTarget(user)}
                       aria-label={`Delete ${user.name}`}
                     >

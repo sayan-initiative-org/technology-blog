@@ -56,7 +56,7 @@ function DetailPanel({ app, onApprove, onReject, isPending }: {
   const links = parseLinks(app.links)
   return (
     <tr>
-      <td colSpan={4} className="px-6 py-4 bg-muted/40 border-b border-border">
+      <td colSpan={4} className="px-4 sm:px-6 py-4 bg-muted/40 border-b border-border">
         <div aria-live="polite" className="space-y-3 text-sm">
           <div>
             <span className="font-medium text-foreground">Bio</span>
@@ -104,7 +104,7 @@ function DetailPanel({ app, onApprove, onReject, isPending }: {
               </p>
             </div>
           )}
-          <div className="flex gap-2 pt-2">
+          <div className="flex flex-wrap gap-2 pt-2">
             <Button size="sm" onClick={onApprove} disabled={isPending}>
               Approve
             </Button>
@@ -196,24 +196,24 @@ export function AdminApplicantsPage() {
   }
 
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-bold text-foreground mb-8">Contributor Applicants</h1>
+    <main className="p-4 sm:p-6 lg:p-8">
+      <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-6 sm:mb-8">Contributor Applicants</h1>
 
       {isError && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-4 text-sm text-destructive flex items-center justify-between">
+        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-4 text-sm text-destructive flex items-center justify-between gap-3">
           <span>Failed to load applications.</span>
           <Button size="sm" variant="outline" onClick={() => void refetch()}>Retry</Button>
         </div>
       )}
 
       {!isError && (
-        <div className="rounded-lg border border-border overflow-hidden">
+        <div className="rounded-lg border border-border overflow-x-auto">
           <table role="table" className="w-full text-sm">
             <thead>
               <tr className="bg-muted/50 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <th className="px-4 py-3 w-6" aria-label="Expand" />
+                <th className="pl-3 pr-1 sm:px-4 py-3 w-6" aria-label="Expand" />
                 <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Email</th>
+                <th className="hidden sm:table-cell px-4 py-3">Email</th>
                 <th className="px-4 py-3">Applied</th>
               </tr>
             </thead>
@@ -236,7 +236,7 @@ export function AdminApplicantsPage() {
                       key={app.id}
                       className="border-t border-border hover:bg-muted/30 transition-colors"
                     >
-                      <td className="px-4 py-3">
+                      <td className="pl-3 pr-1 sm:px-4 py-3">
                         <button
                           aria-expanded={isExpanded}
                           aria-controls={`detail-${app.id}`}
@@ -250,9 +250,12 @@ export function AdminApplicantsPage() {
                           }
                         </button>
                       </td>
-                      <td className="px-4 py-3 font-medium text-foreground">{app.name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{app.email}</td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                      <td className="px-3 sm:px-4 py-3 font-medium text-foreground">
+                        {app.name}
+                        <span className="sm:hidden block text-xs font-normal text-muted-foreground break-all">{app.email}</span>
+                      </td>
+                      <td className="hidden sm:table-cell px-4 py-3 text-muted-foreground">{app.email}</td>
+                      <td className="px-3 sm:px-4 py-3 text-muted-foreground whitespace-nowrap">
                         {formatRelativeTime(app.created_at)}
                       </td>
                     </tr>

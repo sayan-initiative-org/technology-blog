@@ -1,6 +1,6 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { ContributorNav } from '@/components/layout/ContributorNav'
-import { AdminHeader } from '@/components/layout/AdminHeader'
+import { DashboardShell } from '@/components/layout/DashboardShell'
 import { useAuth } from '@/hooks/useAuth'
 
 export function ContributorLayout() {
@@ -35,15 +35,5 @@ export function ContributorLayout() {
     return <Navigate to="/contributor/change-password" replace />
   }
 
-  return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <AdminHeader />
-      <div className="flex flex-1 min-h-0">
-        <ContributorNav />
-        <div className="flex-1 overflow-auto">
-          <Outlet />
-        </div>
-      </div>
-    </div>
-  )
+  return <DashboardShell renderNav={() => <ContributorNav />} navName="contributor navigation" />
 }

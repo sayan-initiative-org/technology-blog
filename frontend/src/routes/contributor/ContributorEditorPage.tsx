@@ -165,14 +165,14 @@ export function ContributorEditorPage() {
   return (
     <div className="flex flex-col h-full">
       {/* Sticky header */}
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-border bg-background/95 backdrop-blur px-6 py-3">
+      <div className="sticky top-14 md:top-16 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background/95 backdrop-blur px-4 sm:px-6 py-3">
         <button
           onClick={() => navigate('/contributor')}
           className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Dashboard
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {saveMsg && (
             <span className="text-xs text-muted-foreground" aria-live="polite">{saveMsg}</span>
           )}
@@ -218,7 +218,7 @@ export function ContributorEditorPage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-4xl px-6 py-8 space-y-6">
+      <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {submitError && (
           <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
             {submitError}
@@ -242,7 +242,7 @@ export function ContributorEditorPage() {
             value={title}
             disabled={isReadOnly}
             onChange={(e) => { setTitle(e.target.value); isDirty.current = true }}
-            className="w-full text-3xl font-bold bg-transparent border-none outline-none text-foreground placeholder:text-muted-foreground disabled:opacity-60"
+            className="w-full text-2xl sm:text-3xl font-bold bg-transparent border-none outline-none text-foreground placeholder:text-muted-foreground disabled:opacity-60"
           />
         </div>
 
