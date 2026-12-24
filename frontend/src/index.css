@@ -212,6 +212,7 @@
    so the table box itself scrolls sideways when it is wider than the screen. */
 .prose-article .ProseMirror table {
   display: block;
+  margin: 1.5rem 0;
   width: max-content;
   max-width: 100%;
   overflow-x: auto;
