@@ -58,7 +58,7 @@ export function ContributorChangePasswordPage() {
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
             Welcome, {user?.name ?? 'contributor'}
           </p>
-          <h1 className="text-2xl font-bold text-foreground mb-2">Set your password</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-2">Set your password</h1>
           <p className="text-sm text-muted-foreground">
             This is a one-time step before you can access your dashboard. Choose a password
             you'll use to sign in from now on.

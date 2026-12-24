@@ -150,7 +150,7 @@ export function AdminEditorPage() {
 
   if (isLoading) {
     return (
-      <main className="p-8">
+      <main className="p-4 sm:p-6 lg:p-8">
         <div className="space-y-4">
           <div className="h-10 w-64 animate-pulse rounded bg-muted" />
           <div className="h-96 animate-pulse rounded-lg bg-muted" />
@@ -163,7 +163,7 @@ export function AdminEditorPage() {
     const message = error instanceof ApiError ? error.message : 'Failed to load article.'
     console.error('[AdminEditorPage] load error:', error)
     return (
-      <main className="p-8">
+      <main className="p-4 sm:p-6 lg:p-8">
         <p role="alert" className="text-destructive">{message}</p>
       </main>
     )
@@ -172,11 +172,11 @@ export function AdminEditorPage() {
   if (!article) return null
 
   return (
-    <main className="p-8">
+    <main className="p-4 sm:p-6 lg:p-8">
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="fixed top-4 right-4 z-50 pointer-events-none"
+        className="fixed top-4 right-4 left-4 sm:left-auto z-50 flex justify-end pointer-events-none"
       >
         {toast && (
           <div className="rounded-md border bg-card px-4 py-2 text-sm shadow-md text-foreground">
@@ -191,11 +191,11 @@ export function AdminEditorPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between mb-6 sticky top-0 z-30 bg-background py-3 border-b">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold text-foreground truncate max-w-xs">{article.title || 'Untitled'}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-6 sticky top-14 md:top-16 z-20 bg-background py-3 border-b">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="text-lg sm:text-xl font-bold text-foreground truncate sm:max-w-xs">{article.title || 'Untitled'}</h1>
           <span className={cn(
-            'rounded-full px-2.5 py-0.5 text-xs font-medium',
+            'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium',
             article.status === 'published'
               ? 'bg-green-100 text-green-800'
               : 'bg-yellow-100 text-yellow-800',
@@ -203,7 +203,7 @@ export function AdminEditorPage() {
             {article.status}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={saveMutation.isPending}
@@ -262,7 +262,7 @@ export function AdminEditorPage() {
         </div>
 
         <aside className="w-full lg:w-80 shrink-0">
-          <div className="rounded-lg border bg-card p-5">
+          <div className="rounded-lg border bg-card p-4 sm:p-5">
             <h2 className="text-base font-semibold text-card-foreground mb-4">Metadata</h2>
             <ArticleMetadataForm
               defaultValues={{

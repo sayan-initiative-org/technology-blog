@@ -57,7 +57,7 @@ export function ContributorSettingsPage() {
   const allRulesMet = RULES.every((r) => r.test(newPassword))
 
   return (
-    <main className="p-8">
+    <main className="p-4 sm:p-6 lg:p-8">
       <div className="mb-6">
         <button
           onClick={() => navigate('/contributor')}
@@ -68,7 +68,7 @@ export function ContributorSettingsPage() {
       </div>
 
       <div className="mx-auto max-w-md">
-        <h1 className="text-2xl font-bold text-foreground mb-2">Account settings</h1>
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-2">Account settings</h1>
         <p className="text-sm text-muted-foreground mb-8">
           Logged in as <span className="font-medium text-foreground">{user?.name}</span>
         </p>

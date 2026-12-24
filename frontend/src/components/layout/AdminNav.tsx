@@ -37,14 +37,14 @@ export function AdminNav() {
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+      'flex items-center gap-2 rounded-md px-3 py-2.5 md:py-2 text-sm font-medium transition-colors',
       isActive
         ? 'bg-accent text-accent-foreground'
         : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
     )
 
   return (
-    <nav aria-label="Admin navigation" className="flex flex-col gap-1 p-4 w-56 shrink-0 border-r min-h-screen">
+    <nav aria-label="Admin navigation" className="flex flex-col gap-1 p-4">
       <NavLink to="/">
         <Button variant="ghost" className="w-full justify-start gap-2 mb-2">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Site

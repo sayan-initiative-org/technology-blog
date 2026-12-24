@@ -7,8 +7,8 @@ export function AdminModerationPage() {
   }, [])
 
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-bold text-foreground mb-8">Comment Moderation</h1>
+    <main className="p-4 sm:p-6 lg:p-8">
+      <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-6 sm:mb-8">Comment Moderation</h1>
       <CommentModerationPanel />
     </main>
   )
